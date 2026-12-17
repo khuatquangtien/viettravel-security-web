@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { transportService } from './transportService';
 import TransportBookingModal from './TransportBookingModal';
@@ -31,12 +31,13 @@ const TYPE_CONFIG = {
 const TransportListPage = () => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [transports, setTransports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedType, setSelectedType] = useState('ALL');
-  const [originSearch, setOriginSearch] = useState('');
-  const [destSearch, setDestSearch] = useState('');
+  const [originSearch, setOriginSearch] = useState(searchParams.get('origin') || '');
+  const [destSearch, setDestSearch] = useState(searchParams.get('destination') || '');
   const [bookingTransport, setBookingTransport] = useState(null);
 
   const fetchTransports = async () => {

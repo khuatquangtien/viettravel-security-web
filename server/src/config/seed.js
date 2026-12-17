@@ -6,6 +6,10 @@ const initDatabase = async () => {
 
   // Create tables
   await exec(`
+    DROP TABLE IF EXISTS password_otps;
+    DROP TABLE IF EXISTS hotel_bookings;
+    DROP TABLE IF EXISTS hotel_rooms;
+    DROP TABLE IF EXISTS hotels;
     DROP TABLE IF EXISTS transport_bookings;
     DROP TABLE IF EXISTS transports;
     DROP TABLE IF EXISTS reviews;
@@ -20,10 +24,22 @@ const initDatabase = async () => {
       password_hash TEXT NOT NULL,
       password_plain TEXT NOT NULL,
       full_name TEXT NOT NULL,
+      email TEXT,
       role TEXT NOT NULL DEFAULT 'customer',
       passport_number TEXT,
       phone TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE password_otps (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      otp_hash TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      used INTEGER NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id)
     );
 
     CREATE TABLE tours (
@@ -35,7 +51,12 @@ const initDatabase = async () => {
       description TEXT,
       image_url TEXT,
       is_secret INTEGER DEFAULT 0,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      hotel_id INTEGER,
+      transport_id INTEGER,
+      attractions TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (hotel_id) REFERENCES hotels(id),
+      FOREIGN KEY (transport_id) REFERENCES transports(id)
     );
 
     CREATE TABLE bookings (
@@ -104,6 +125,62 @@ const initDatabase = async () => {
       FOREIGN KEY (user_id) REFERENCES users(id),
       FOREIGN KEY (transport_id) REFERENCES transports(id)
     );
+
+    -- NEW: Bảng Khách Sạn & Khu Nghỉ Dưỡng
+    CREATE TABLE hotels (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      city TEXT NOT NULL,
+      address TEXT NOT NULL,
+      stars INTEGER NOT NULL DEFAULT 4,
+      room_type TEXT NOT NULL DEFAULT 'Deluxe Hướng Phố',
+      price_per_night INTEGER NOT NULL,
+      available_rooms INTEGER NOT NULL DEFAULT 15,
+      amenities TEXT,
+      description TEXT,
+      image_url TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+
+    -- NEW: Bảng Loại Phòng Khách Sạn (2 người, 4 người, 6 người...)
+    CREATE TABLE hotel_rooms (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      hotel_id INTEGER NOT NULL,
+      room_name TEXT NOT NULL,
+      capacity INTEGER NOT NULL DEFAULT 2,
+      bed_info TEXT DEFAULT '1 giường đôi lớn',
+      price_per_night INTEGER NOT NULL,
+      available_rooms INTEGER NOT NULL DEFAULT 6,
+      FOREIGN KEY (hotel_id) REFERENCES hotels(id)
+    );
+
+    -- NEW: Bảng Đặt Phòng Khách Sạn (Hỗ trợ Thẻ & VietQR SePay)
+    CREATE TABLE hotel_bookings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      hotel_id INTEGER NOT NULL,
+      room_id INTEGER,
+      room_name TEXT,
+      guests INTEGER NOT NULL DEFAULT 2,
+      guest_name TEXT NOT NULL,
+      guest_phone TEXT,
+      check_in TEXT NOT NULL,
+      check_out TEXT NOT NULL,
+      nights INTEGER NOT NULL DEFAULT 1,
+      rooms INTEGER NOT NULL DEFAULT 1,
+      total_price INTEGER NOT NULL,
+      booking_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+      status TEXT DEFAULT 'CONFIRMED', -- 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+      credit_card TEXT,
+      notes TEXT,
+      payment_method TEXT DEFAULT 'CARD', -- 'CARD' | 'QR'
+      payment_code TEXT,
+      paid_amount INTEGER DEFAULT 0,
+      sepay_transaction_id TEXT,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (hotel_id) REFERENCES hotels(id),
+      FOREIGN KEY (room_id) REFERENCES hotel_rooms(id)
+    );
   `);
 
   console.log('Tables created successfully.');
@@ -117,50 +194,50 @@ const initDatabase = async () => {
 
   // 1. Insert Users
   const users = [
-    ['admin', adminHash, 'admin123', 'Quản Trị Viên Hệ Thống', 'admin', 'PASSPORT-ADMIN-01', '0988888888'],
-    ['nguyenvana', userHash, 'password123', 'Nguyễn Văn A', 'customer', 'B1234567', '0901234567'],
-    ['tranthib', userHash, 'password123', 'Trần Thị B', 'customer', 'C7654321', '0912345678'],
-    ['lethic', userHash, 'password123', 'Lê Thị Cúc', 'customer', 'D9988112', '0923456789'],
-    ['phamvand', userHash, 'password123', 'Phạm Văn Dũng', 'customer', 'E4455667', '0934567890'],
-    ['hoangthie', userHash, 'password123', 'Hoàng Thị Én', 'customer', 'F3322110', '0945678901'],
-    ['vuvang', userHash, 'password123', 'Vũ Văn Giang', 'customer', 'G7788990', '0956789012'],
-    ['dangthih', userHash, 'password123', 'Đặng Thị Hoa', 'customer', 'H1122334', '0967890123'],
-    ['buivani', userHash, 'password123', 'Bùi Văn Hùng', 'customer', 'I5566778', '0978901234'],
-    ['nguyenmank', userHash, 'password123', 'Nguyễn Mạnh Khôi', 'customer', 'K9900112', '0989012345'],
-    ['tranlanl', userHash, 'password123', 'Trần Lan Linh', 'customer', 'L3344556', '0990123456'],
-    ['dothim', userHash, 'password123', 'Đỗ Thị Mai', 'customer', 'M7788991', '0909876543'],
-    ['phanvant', userHash, 'password123', 'Phan Văn Tiến', 'customer', 'T1234987', '0918765432']
+    ['admin', adminHash, 'admin123', 'Quản Trị Viên Hệ Thống', 'admin.viettravel@gmail.com', 'admin', 'PASSPORT-ADMIN-01', '0988888888'],
+    ['nguyenvana', userHash, 'password123', 'Nguyễn Văn A', 'nguyenvana@gmail.com', 'customer', 'B1234567', '0901234567'],
+    ['tranthib', userHash, 'password123', 'Trần Thị B', 'tranthib@gmail.com', 'customer', 'C7654321', '0912345678'],
+    ['lethic', userHash, 'password123', 'Lê Thị Cúc', 'lethic@gmail.com', 'customer', 'D9988112', '0923456789'],
+    ['phamvand', userHash, 'password123', 'Phạm Văn Dũng', 'phamvand@gmail.com', 'customer', 'E4455667', '0934567890'],
+    ['hoangthie', userHash, 'password123', 'Hoàng Thị Én', 'hoangthie@gmail.com', 'customer', 'F3322110', '0945678901'],
+    ['vuvang', userHash, 'password123', 'Vũ Văn Giang', 'vuvang@gmail.com', 'customer', 'G7788990', '0956789012'],
+    ['dangthih', userHash, 'password123', 'Đặng Thị Hoa', 'dangthih@gmail.com', 'customer', 'H1122334', '0967890123'],
+    ['buivani', userHash, 'password123', 'Bùi Văn Hùng', 'buivani@gmail.com', 'customer', 'I5566778', '0978901234'],
+    ['nguyenmank', userHash, 'password123', 'Nguyễn Mạnh Khôi', 'nguyenmank@gmail.com', 'customer', 'K9900112', '0989012345'],
+    ['tranlanl', userHash, 'password123', 'Trần Lan Linh', 'tranlanl@gmail.com', 'customer', 'L3344556', '0990123456'],
+    ['dothim', userHash, 'password123', 'Đỗ Thị Mai', 'dothim@gmail.com', 'customer', 'M7788991', '0909876543'],
+    ['phanvant', userHash, 'password123', 'Phan Văn Tiến', 'phanvant@gmail.com', 'customer', 'T1234987', '0918765432']
   ];
 
   for (const u of users) {
     await run(
-      `INSERT INTO users (username, password_hash, password_plain, full_name, role, passport_number, phone)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO users (username, password_hash, password_plain, full_name, email, role, passport_number, phone)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       u
     );
   }
   console.log(`Inserted ${users.length} users.`);
 
-  // 2. Insert Tours
+  // 2. Insert Tours (kèm hotel_id, transport_id và danh sách điểm tham quan)
   const tours = [
-    ['Du lịch Đà Lạt 3N2Đ - Thành phố ngàn hoa', 'Đà Lạt', 2500000, '3 ngày 2 đêm', 'Khám phá thung lũng tình yêu, đỉnh Langbiang thơ mộng, thưởng thức cà phê view đồi thông.', 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&auto=format&fit=crop', 0],
-    ['Khám phá Vịnh Hạ Long 2N1Đ - Du thuyền 5 sao', 'Hạ Long', 3200000, '2 ngày 1 đêm', 'Trải nghiệm du thuyền vịnh Hạ Long sang trọng, chèo thuyền kayak qua hang động kỳ vĩ.', 'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop', 0],
-    ['Tour Phú Quốc 4N3Đ - Thiên đường biển đảo', 'Phú Quốc', 4800000, '4 ngày 3 đêm', 'Tắm biển Bãi Sao ngắm hoàng hôn Sunset Sanato, cáp treo Hòn Thơm vượt biển dài nhất thế giới.', 'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?w=800&auto=format&fit=crop', 0],
-    ['Khám phá Đà Nẵng - Hội An - Bà Nà Hills 4N3Đ', 'Đà Nẵng', 3900000, '4 ngày 3 đêm', 'Check-in Cầu Vàng, du ngoạn phố cổ Hội An rực rỡ đèn lồng về đêm, thưởng thức ẩm thực miền Trung.', 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop', 0],
-    ['[NỘI BỘ - BẢO MẬT] Chuyến Nghỉ Dưỡng Lãnh Đạo Cao Cấp', 'Côn Đảo', 15000000, '5 ngày 4 đêm', 'Lịch trình nội bộ mật dành riêng cho ban giám đốc và đối tác VIP cấp cao. Không công khai ra ngoài.', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop', 1],
-    ['Chinh phục Fansipan Sa Pa 3N2Đ - Mùa săn mây', 'Sa Pa', 2850000, '3 ngày 2 đêm', 'Chinh phục nóc nhà Đông Dương, thăm bản Cát Cát, trải nghiệm văn hóa Tây Bắc đặc sắc.', 'https://images.unsplash.com/photo-1570789210967-2cac24afeb00?w=800&auto=format&fit=crop', 0],
-    ['Di sản Cố đô Huế 3N2Đ - Lăng tẩm hoàng cung & Sông Hương', 'Huế', 2600000, '3 ngày 2 đêm', 'Tham quan Đại Nội Huế, chùa Thiên Mụ, nghe ca Huế trên sông Hương và thưởng thức ẩm thực cung đình.', 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800&auto=format&fit=crop', 0],
-    ['Nha Trang Biển Xanh 4N3Đ - VinWonders & Lặn san hô', 'Nha Trang', 3600000, '4 ngày 3 đêm', 'Nghỉ dưỡng vịnh Nha Trang xinh đẹp, vui chơi thả ga tại VinWonders và lặn ngắm san hô Hòn Mun.', 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&auto=format&fit=crop', 0],
-    ['Tuyệt cảnh Quy Nhơn - Kỳ Co - Eo Gió 3N2Đ', 'Quy Nhơn', 3150000, '3 ngày 2 đêm', 'Check-in Maldives thu nhỏ Kỳ Co, con đường ven biển Eo Gió hùng vĩ và bãi tắm Hoàng Hậu.', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop', 0],
-    ['Ninh Bình Di sản Tràng An - Hang Múa - Bái Đính 2N1Đ', 'Ninh Bình', 1950000, '2 ngày 1 đêm', 'Chèo thuyền xuôi dòng Tràng An kỳ vĩ, chinh phục đỉnh Hang Múa ngắm trọn vẹn Tam Cốc.', 'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop', 0],
-    ['Hà Giang Mùa Hoa Tam Giác Mạch 3N2Đ - Mã Pí Lèng', 'Hà Giang', 2750000, '3 ngày 2 đêm', 'Vượt dốc Bắc Sum, ngắm dòng sông Nho Quế xanh ngọc bích từ hẻm Tu Sản, dạo bước phố cổ Đồng Văn.', 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&auto=format&fit=crop', 0],
-    ['Miền Tây Sông Nước Cần Thơ - Bến Tre 2N1Đ', 'Cần Thơ', 1800000, '2 ngày 1 đêm', 'Trải nghiệm chợ nổi Cái Răng tấp nập lúc rạng sáng, thưởng thức trái cây miệt vườn và đờn ca tài tử.', 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&auto=format&fit=crop', 0]
+    ['Du lịch Đà Lạt 3N2Đ - Thành phố ngàn hoa', 'Đà Lạt', 2500000, '3 ngày 2 đêm', 'Khám phá thung lũng tình yêu, đỉnh Langbiang thơ mộng, thưởng thức cà phê view đồi thông.', 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&auto=format&fit=crop', 0, 1, 3, 'Thung lũng Tình Yêu, Đỉnh Langbiang, Hồ Xuân Hương, Đồi chè Cầu Đất, Chợ đêm Đà Lạt'],
+    ['Khám phá Vịnh Hạ Long 2N1Đ - Du thuyền 5 sao', 'Hạ Long', 3200000, '2 ngày 1 đêm', 'Trải nghiệm du thuyền vịnh Hạ Long sang trọng, chèo thuyền kayak qua hang động kỳ vĩ.', 'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop', 0, 6, 1, 'Hang Sửng Sốt, Đảo Titop, Hang Luồn (Kayak), Làng chài Cửa Vạn'],
+    ['Tour Phú Quốc 4N3Đ - Thiên đường biển đảo', 'Phú Quốc', 4800000, '4 ngày 3 đêm', 'Tắm biển Bãi Sao ngắm hoàng hôn Sunset Sanato, cáp treo Hòn Thơm vượt biển dài nhất thế giới.', 'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?w=800&auto=format&fit=crop', 0, 3, 4, 'Bãi Sao, Cáp treo Hòn Thơm, Sunset Sanato, Grand World Phú Quốc, Chợ đêm Dương Đông'],
+    ['Khám phá Đà Nẵng - Hội An - Bà Nà Hills 4N3Đ', 'Đà Nẵng', 3900000, '4 ngày 3 đêm', 'Check-in Cầu Vàng, du ngoạn phố cổ Hội An rực rỡ đèn lồng về đêm, thưởng thức ẩm thực miền Trung.', 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop', 0, 2, 2, 'Cầu Vàng Bà Nà Hills, Phố cổ Hội An, Bán đảo Sơn Trà, Bãi biển Mỹ Khê, Cầu Rồng'],
+    ['[NỘI BỘ - BẢO MẬT] Chuyến Nghỉ Dưỡng Lãnh Đạo Cao Cấp', 'Côn Đảo', 15000000, '5 ngày 4 đêm', 'Lịch trình nội bộ mật dành riêng cho ban giám đốc và đối tác VIP cấp cao. Không công khai ra ngoài.', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop', 1, 2, 6, 'Vịnh Côn Sơn, Bãi Đầm Trầu, Hòn Bảy Cạnh'],
+    ['Chinh phục Fansipan Sa Pa 3N2Đ - Mùa săn mây', 'Sa Pa', 2850000, '3 ngày 2 đêm', 'Chinh phục nóc nhà Đông Dương, thăm bản Cát Cát, trải nghiệm văn hóa Tây Bắc đặc sắc.', 'https://images.unsplash.com/photo-1570789210967-2cac24afeb00?w=800&auto=format&fit=crop', 0, 4, 12, 'Đỉnh Fansipan Legend, Bản Cát Cát, Nhà thờ Đá Sa Pa, Đèo Ô Quy Hồ, Thung lũng Mường Hoa'],
+    ['Di sản Cố đô Huế 3N2Đ - Lăng tẩm hoàng cung & Sông Hương', 'Huế', 2600000, '3 ngày 2 đêm', 'Tham quan Đại Nội Huế, chùa Thiên Mụ, nghe ca Huế trên sông Hương và thưởng thức ẩm thực cung đình.', 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?w=800&auto=format&fit=crop', 0, 9, 10, 'Đại Nội Kinh thành Huế, Chùa Thiên Mụ, Lăng Khải Định, Sông Hương, Cầu Trường Tiền'],
+    ['Nha Trang Biển Xanh 4N3Đ - VinWonders & Lặn san hô', 'Nha Trang', 3600000, '4 ngày 3 đêm', 'Nghỉ dưỡng vịnh Nha Trang xinh đẹp, vui chơi thả ga tại VinWonders và lặn ngắm san hô Hòn Mun.', 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&auto=format&fit=crop', 0, 5, 5, 'VinWonders Hòn Tre, Khu bảo tồn Hòn Mun, Tháp Bà Ponagar, Viện Hải dương học'],
+    ['Tuyệt cảnh Quy Nhơn - Kỳ Co - Eo Gió 3N2Đ', 'Quy Nhơn', 3150000, '3 ngày 2 đêm', 'Check-in Maldives thu nhỏ Kỳ Co, con đường ven biển Eo Gió hùng vĩ và bãi tắm Hoàng Hậu.', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop', 0, 7, 8, 'Bãi biển Kỳ Co, Eo Gió, Ghềnh Ráng Tiên Sa, Tháp Đôi Quy Nhơn'],
+    ['Ninh Bình Di sản Tràng An - Hang Múa - Bái Đính 2N1Đ', 'Ninh Bình', 1950000, '2 ngày 1 đêm', 'Chèo thuyền xuôi dòng Tràng An kỳ vĩ, chinh phục đỉnh Hang Múa ngắm trọn vẹn Tam Cốc.', 'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop', 0, 6, 13, 'Quần thể danh thắng Tràng An, Đỉnh Hang Múa, Chùa Bái Đính, Cố đô Hoa Lư'],
+    ['Hà Giang Mùa Hoa Tam Giác Mạch 3N2Đ - Mã Pí Lèng', 'Hà Giang', 2750000, '3 ngày 2 đêm', 'Vượt dốc Bắc Sum, ngắm dòng sông Nho Quế xanh ngọc bích từ hẻm Tu Sản, dạo bước phố cổ Đồng Văn.', 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&auto=format&fit=crop', 0, 4, 12, 'Đèo Mã Pí Lèng, Sông Nho Quế - Hẻm Tu Sản, Cột cờ Lũng Cú, Phố cổ Đồng Văn'],
+    ['Miền Tây Sông Nước Cần Thơ - Bến Tre 2N1Đ', 'Cần Thơ', 1800000, '2 ngày 1 đêm', 'Trải nghiệm chợ nổi Cái Răng tấp nập lúc rạng sáng, thưởng thức trái cây miệt vườn và đờn ca tài tử.', 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&auto=format&fit=crop', 0, 10, 11, 'Chợ nổi Cái Răng, Bến Ninh Kiều, Nhà cổ Bình Thủy, Cồn Phụng Bến Tre']
   ];
 
   for (const t of tours) {
     await run(
-      `INSERT INTO tours (title, destination, price, duration, description, image_url, is_secret)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tours (title, destination, price, duration, description, image_url, is_secret, hotel_id, transport_id, attractions)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       t
     );
   }
@@ -296,6 +373,173 @@ const initDatabase = async () => {
     );
   }
   console.log(`Inserted ${transportBookings.length} transport bookings.`);
+
+  // 7. NEW: Insert Hotels
+  const hotels = [
+    [
+      'Dalat Palace Heritage Hotel',
+      'Đà Lạt',
+      '02 Trần Phú, Phường 3, TP. Đà Lạt',
+      5,
+      'Luxury View Hồ Xuân Hương',
+      2850000,
+      14,
+      'Wi-Fi miễn phí, Ăn sáng Buffet, Spa cao cấp, Sân vườn cổ điển, Đưa đón sân bay',
+      'Khách sạn di sản 5 sao kiến trúc Pháp cổ điển nằm ngay trung tâm Đà Lạt, tầm nhìn ôm trọn Hồ Xuân Hương thơ mộng.',
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&auto=format&fit=crop'
+    ],
+    [
+      'InterContinental Danang Sun Peninsula Resort',
+      'Đà Nẵng',
+      'Bãi Bắc, Bán đảo Sơn Trà, Đà Nẵng',
+      5,
+      'Resort Classic Hướng Biển',
+      6500000,
+      8,
+      'Bãi biển riêng, Hồ bơi vô cực, Ăn sáng Buffet, Spa, Nhà hàng Michelin',
+      'Khu nghỉ dưỡng 5 sao đẳng cấp thế giới ẩn mình giữa thiên nhiên bán đảo Sơn Trà với tầm nhìn tuyệt đẹp ra vịnh biển.',
+      'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=800&auto=format&fit=crop'
+    ],
+    [
+      'JW Marriott Phu Quoc Emerald Bay',
+      'Phú Quốc',
+      'Bãi Khem, An Thới, TP. Phú Quốc',
+      5,
+      'Emerald Bay Front Suite',
+      5200000,
+      10,
+      'Bãi biển riêng, Hồ bơi vỏ sò, Ăn sáng Buffet, Gym 24/7, Kid Club',
+      'Kiệt tác kiến trúc bên bờ Bãi Khem cát trắng mịn như kem, trải nghiệm nghỉ dưỡng sang trọng bậc nhất đảo ngọc Phú Quốc.',
+      'https://images.unsplash.com/photo-1571896349842-33c89424de2d?w=800&auto=format&fit=crop'
+    ],
+    [
+      'Hotel de la Coupole - MGallery Sapa',
+      'Sa Pa',
+      '01 Hoàng Liên, Thị xã Sa Pa, Lào Cai',
+      5,
+      'Classic Balcony View Núi',
+      3400000,
+      12,
+      'Hồ bơi nước nóng trong nhà, Ăn sáng Buffet, Bar tầng thượng, Ga tàu hỏa Mường Hoa',
+      'Sự giao thoa hoàn mỹ giữa thời trang cao cấp Pháp và sắc màu văn hóa Tây Bắc, kết nối trực tiếp ga tàu leo núi Fansipan.',
+      'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800&auto=format&fit=crop'
+    ],
+    [
+      'Vinpearl Resort & Spa Nha Trang Bay',
+      'Nha Trang',
+      'Đảo Hòn Tre, Vĩnh Nguyên, Nha Trang',
+      5,
+      'Deluxe Ocean View',
+      3100000,
+      18,
+      'Bãi biển riêng, Hồ bơi ngoài trời, Cano đưa đón, Ăn sáng Buffet, Spa trên biển',
+      'Khu nghỉ dưỡng hình cánh cung hướng ra vịnh Nha Trang xanh biếc, thuận tiện vui chơi tại công viên giải trí VinWonders.',
+      'https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?w=800&auto=format&fit=crop'
+    ],
+    [
+      'Sofitel Legend Metropole Hanoi',
+      'Hà Nội',
+      '15 Ngô Quyền, Quận Hoàn Kiếm, Hà Nội',
+      5,
+      'Premium Heritage Room',
+      4900000,
+      9,
+      'Hồ bơi nước ấm, Ăn sáng Buffet, Spa, Nhà hàng Pháp, Vị trí trung tâm',
+      'Biểu tượng khách sạn lịch sử hơn 120 năm ngay sát Nhà hát Lớn và Hồ Hoàn Kiếm, dịch vụ chuẩn 5 sao quốc tế.',
+      'https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=800&auto=format&fit=crop'
+    ],
+    [
+      'Sala Danang Beach Hotel',
+      'Đà Nẵng',
+      '36-38 Lâm Hoành, Sơn Trà, Đà Nẵng',
+      4,
+      'Superior Hướng Biển Mỹ Khê',
+      1450000,
+      22,
+      'Hồ bơi vô cực tầng thượng, Wi-Fi miễn phí, Ăn sáng Buffet, Phòng Gym',
+      'Khách sạn 4 sao hiện đại cách bãi biển Mỹ Khê chỉ 2 phút đi bộ, nổi tiếng với hồ bơi vô cực ngắm toàn cảnh thành phố.',
+      'https://images.unsplash.com/photo-1618773928121-c32242e63f39?w=800&auto=format&fit=crop'
+    ],
+    [
+      'Terracotta Hotel & Resort Dalat',
+      'Đà Lạt',
+      'Phân khu chức năng 7.9, KDL Hồ Tuyền Lâm, Đà Lạt',
+      4,
+      'Standard View Rừng Thông',
+      1350000,
+      25,
+      'Hồ bơi trong nhà, Ăn sáng Buffet, Sân tennis, Vườn hoa, Bãi đỗ xe miễn phí',
+      'Ẩn mình giữa rừng thông xanh mát bên bờ Hồ Tuyền Lâm yên bình, lý tưởng cho kỳ nghỉ thư giãn cuối tuần.',
+      'https://images.unsplash.com/photo-1564501049412-61c2a3083791?w=800&auto=format&fit=crop'
+    ],
+    [
+      'Almanity Hoi An Resort & Spa',
+      'Hội An',
+      '326 Lý Thường Kiệt, TP. Hội An, Quảng Nam',
+      4,
+      'My Spirit Deluxe',
+      1850000,
+      16,
+      'Hồ bơi trung tâm, Spa trị liệu, Xe đạp miễn phí, Ăn sáng Buffet',
+      'Khu nghỉ dưỡng mang phong cách kiến trúc phố cổ thanh lịch, chỉ cách Phố cổ Hội An vài phút đạp xe.',
+      'https://images.unsplash.com/photo-1590490360182-c33d57733427?w=800&auto=format&fit=crop'
+    ],
+    [
+      'The Myst Dong Khoi',
+      'TP. Hồ Chí Minh',
+      '6-8 Hồ Huấn Nghiệp, Quận 1, TP. Hồ Chí Minh',
+      5,
+      'Dong Khoi Balcony Room',
+      3250000,
+      11,
+      'Hồ bơi sân thượng, Bồn tắm ngoài trời, Ăn sáng Buffet, Trà chiều miễn phí',
+      'Khách sạn boutique 5 sao đậm chất nghệ thuật Sài Gòn xưa giữa lòng Quận 1 sầm uất, ban công riêng phủ đầy cây xanh.',
+      'https://images.unsplash.com/photo-1578683010236-d716f9a3f461?w=800&auto=format&fit=crop'
+    ]
+  ];
+
+  for (let idx = 0; idx < hotels.length; idx++) {
+    const h = hotels[idx];
+    const res = await run(
+      `INSERT INTO hotels (name, city, address, stars, room_type, price_per_night, available_rooms, amenities, description, image_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      h
+    );
+    const hotelId = res.lastID;
+    const basePrice = Number(h[5]);
+    const baseRoomType = h[4];
+
+    // Seed 3 hạng phòng theo sức chứa: 2 người, 4 người, 6 người
+    const roomTiers = [
+      [hotelId, `${baseRoomType} (2 người)`, 2, '1 giường King hoặc 2 giường đơn', basePrice, 8],
+      [hotelId, `Family Suite Gia Đình (4 người)`, 4, '2 giường đôi Queen lớn, phòng khách riêng', Math.round((basePrice * 1.65) / 50000) * 50000, 5],
+      [hotelId, `Grand Group Suite / Villa (6 người)`, 6, '3 giường King, ban công panorama & bếp nhỏ', Math.round((basePrice * 2.35) / 50000) * 50000, 3],
+    ];
+
+    for (const rt of roomTiers) {
+      await run(
+        `INSERT INTO hotel_rooms (hotel_id, room_name, capacity, bed_info, price_per_night, available_rooms)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        rt
+      );
+    }
+  }
+  console.log(`Inserted ${hotels.length} hotels with ${hotels.length * 3} room types (2, 4, 6 guests).`);
+
+  // 8. NEW: Insert Sample Hotel Bookings
+  const hotelBookings = [
+    [1, 2, 1, 1, 'Luxury View Hồ Xuân Hương (2 người)', 2, 'Nguyễn Văn A', '0901234567', '2026-05-10', '2026-05-12', 2, 1, 5700000, '2026-04-20 10:15:00', 'CONFIRMED', '4532-1234-5678-9012', 'Phòng tầng cao view hồ', 'CARD', null, 5700000, null],
+    [2, 3, 7, 20, 'Family Suite Gia Đình (4 người)', 4, 'Trần Thị B', '0912345678', '2026-06-01', '2026-06-04', 3, 1, 7200000, '2026-05-15 14:30:00', 'CONFIRMED', 'VIETQR-SEPAY', 'Gia đình 4 người, check-in sớm 12h', 'QR', 'VTH2', 7200000, 'SEPAY-SEED-H2']
+  ];
+
+  for (const hb of hotelBookings) {
+    await run(
+      `INSERT INTO hotel_bookings (id, user_id, hotel_id, room_id, room_name, guests, guest_name, guest_phone, check_in, check_out, nights, rooms, total_price, booking_date, status, credit_card, notes, payment_method, payment_code, paid_amount, sepay_transaction_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      hb
+    );
+  }
+  console.log(`Inserted ${hotelBookings.length} hotel bookings.`);
 
   console.log('--- Database seeding completed successfully! ---');
   db.close();

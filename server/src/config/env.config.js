@@ -20,7 +20,12 @@ const envConfig = {
     accountName: process.env.SEPAY_ACCOUNT_NAME || 'VIETTRAVEL ENTERPRISE',
     webhookApiKey: process.env.SEPAY_WEBHOOK_API_KEY || '',
     testAmount: Number(process.env.SEPAY_QR_TEST_AMOUNT || 0),
-  }
+  },
+  smtp: {
+    user: process.env.SMTP_USER || '',
+    appPassword: process.env.SMTP_APP_PASSWORD || '',
+    fromName: process.env.SMTP_FROM_NAME || 'VietTravel Security',
+  },
 };
 
 module.exports = envConfig;

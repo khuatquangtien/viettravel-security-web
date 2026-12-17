@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { tourService } from '../tours/tourService';
-import { Trash2, Plus, Edit3, X, Sparkles } from 'lucide-react';
+import { hotelService } from '../hotels/hotelService';
+import { transportService } from '../transports/transportService';
+import { Trash2, Plus, Edit3, X, Sparkles, Building2, Plane, MapPin } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
@@ -15,10 +17,15 @@ const EMPTY_FORM = {
   description: '',
   image_url: '',
   is_secret: 0,
+  hotel_id: '',
+  transport_id: '',
+  attractions: '',
 };
 
 const AdminToursPage = () => {
   const [tours, setTours] = useState([]);
+  const [hotels, setHotels] = useState([]);
+  const [transports, setTransports] = useState([]);
   const [msg, setMsg] = useState('');
 
   // Tour Form (Create / Edit) State
@@ -39,8 +46,22 @@ const AdminToursPage = () => {
     }
   };
 
+  const loadOptions = async () => {
+    try {
+      const [hRes, trRes] = await Promise.all([
+        hotelService.getHotels(),
+        transportService.getTransports(),
+      ]);
+      if (hRes.success && hRes.data) setHotels(hRes.data.hotels || []);
+      if (trRes.data) setTransports(trRes.data || []);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     loadTours();
+    loadOptions();
   }, []);
 
   // Delete tour (protected by RBAC on the backend in SECURE mode – OWASP #8)
@@ -74,6 +95,9 @@ const AdminToursPage = () => {
       description: t.description || '',
       image_url: t.image_url || '',
       is_secret: t.is_secret || 0,
+      hotel_id: t.hotel_id ? String(t.hotel_id) : '',
+      transport_id: t.transport_id ? String(t.transport_id) : '',
+      attractions: t.attractions || '',
     });
     setEditingTourId(t.id);
     setFormError('');
@@ -95,6 +119,9 @@ const AdminToursPage = () => {
       description: 'Trải nghiệm cáp treo Fansipan ngắm thung lũng Mường Hoa, tham quan bản Cát Cát thơ mộng, thưởng thức đặc sản lẩu cá hồi Tây Bắc.',
       image_url: 'https://images.unsplash.com/photo-1570535608479-2a297cf66429?w=800&auto=format&fit=crop',
       is_secret: 0,
+      hotel_id: hotels[3]?.id ? String(hotels[3].id) : '',
+      transport_id: transports[11]?.id ? String(transports[11].id) : '',
+      attractions: 'Đỉnh Fansipan Legend, Bản Cát Cát, Thung lũng Mường Hoa, Nhà thờ Đá Sa Pa',
     });
     setFormError('');
   };
@@ -113,6 +140,9 @@ const AdminToursPage = () => {
         description: tourForm.description,
         image_url: tourForm.image_url,
         is_secret: Number(tourForm.is_secret),
+        hotel_id: tourForm.hotel_id ? Number(tourForm.hotel_id) : null,
+        transport_id: tourForm.transport_id ? Number(tourForm.transport_id) : null,
+        attractions: tourForm.attractions,
       };
 
       if (editingTourId) {
@@ -212,6 +242,69 @@ const AdminToursPage = () => {
               />
             </div>
 
+            {/* Combo Package: Hotel, Transport, Attractions */}
+            <div
+              style={{
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: 10,
+                padding: '1rem',
+                marginBottom: '1rem',
+              }}
+            >
+              <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1e3a8a', marginBottom: '0.75rem' }}>
+                Cấu Hình Gói Tour Trọn Gói (Khách sạn, Phương tiện & Điểm tham quan)
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.8rem', marginBottom: '0.8rem' }}>
+                <div>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
+                    <Building2 size={15} color="#2563eb" /> Khách sạn đi kèm
+                  </label>
+                  <select
+                    className="input-field"
+                    value={tourForm.hotel_id}
+                    onChange={(e) => setTourForm({ ...tourForm, hotel_id: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: 8, background: '#fff' }}
+                  >
+                    <option value="">-- Không kèm khách sạn --</option>
+                    {hotels.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.name} ({h.city} • {h.stars}★ • {formatCurrency(h.price_per_night)}/đêm)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.35rem' }}>
+                    <Plane size={15} color="#0284c7" /> Phương tiện di chuyển
+                  </label>
+                  <select
+                    className="input-field"
+                    value={tourForm.transport_id}
+                    onChange={(e) => setTourForm({ ...tourForm, transport_id: e.target.value })}
+                    style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: 8, background: '#fff' }}
+                  >
+                    <option value="">-- Tự túc phương tiện --</option>
+                    {transports.map((tr) => (
+                      <option key={tr.id} value={tr.id}>
+                        [{tr.type}] {tr.operator} ({tr.code}) — {tr.origin} → {tr.destination}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <Input
+                label="Các điểm tham quan du lịch trong tour (phân cách bằng dấu phẩy)"
+                value={tourForm.attractions}
+                onChange={(e) => setTourForm({ ...tourForm, attractions: e.target.value })}
+                placeholder="vd: Thung lũng Tình Yêu, Đỉnh Langbiang, Hồ Xuân Hương, Chợ đêm Đà Lạt"
+                icon={MapPin}
+              />
+            </div>
+
             <Input
               label="Đường dẫn ảnh đại diện (Image URL)"
               value={tourForm.image_url}
@@ -276,6 +369,7 @@ const AdminToursPage = () => {
                 <th>ID</th>
                 <th>Tên Tour</th>
                 <th>Điểm Đến</th>
+                <th>Dịch Vụ Đi Kèm</th>
                 <th>Giá</th>
                 <th>Hiển thị</th>
                 <th style={{ textAlign: 'right' }}>Thao Tác</th>
@@ -287,6 +381,21 @@ const AdminToursPage = () => {
                   <td style={{ fontWeight: 700 }}>#{t.id}</td>
                   <td style={{ fontWeight: 600, color: '#1e293b' }}>{t.title}</td>
                   <td>{t.destination}</td>
+                  <td>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: '0.76rem', color: '#475569' }}>
+                      {t.hotel_name && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Building2 size={12} color="#2563eb" /> {t.hotel_name}
+                        </span>
+                      )}
+                      {t.transport_operator && (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <Plane size={12} color="#0284c7" /> {t.transport_operator} ({t.transport_code})
+                        </span>
+                      )}
+                      {!t.hotel_name && !t.transport_operator && <span style={{ color: '#94a3b8' }}>Chỉ tour cơ bản</span>}
+                    </div>
+                  </td>
                   <td style={{ color: '#e11d48', fontWeight: 600 }}>{formatCurrency(t.price)}</td>
                   <td>
                     <Badge variant={t.is_secret === 1 ? 'secret' : 'info'}>

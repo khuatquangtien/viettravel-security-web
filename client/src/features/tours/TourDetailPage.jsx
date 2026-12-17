@@ -4,7 +4,7 @@ import { tourService } from './tourService';
 import { bookingService } from '../bookings/bookingService';
 import { useSecurity } from '../../context/SecurityContext';
 import { useAuth } from '../../context/AuthContext';
-import { MapPin, Clock, MessageSquare, Send, Lock, QrCode, CreditCard } from 'lucide-react';
+import { MapPin, Clock, MessageSquare, Send, Lock, QrCode, CreditCard, Building2, Plane, Train, Bus, Compass, Star } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
@@ -133,10 +133,105 @@ const TourDetailPage = () => {
             </span>
           </div>
 
-          <Card padding="1.5rem" style={{ marginBottom: '2rem' }}>
+          <Card padding="1.5rem" style={{ marginBottom: '1.5rem' }}>
             <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem' }}>Chi Tiết Chương Trình</h3>
             <p style={{ color: '#334155', lineHeight: 1.65 }}>{tour.description}</p>
           </Card>
+
+          {/* All-in-one Tour Package: Attractions, Hotel, Transport */}
+          {(tour.attractions || tour.hotel_name || tour.transport_operator) && (
+            <Card padding="1.5rem" style={{ marginBottom: '2rem', border: '1px solid #dbeafe', background: '#f8fafc' }}>
+              <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Compass size={20} color="#2563eb" /> Dịch Vụ Trọn Gói Trong Tour
+              </h3>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {/* 1. Tourist Attractions */}
+                {tour.attractions && (
+                  <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '1rem' }}>
+                    <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1e3a8a', marginBottom: '0.6rem', display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <MapPin size={16} color="#2563eb" /> Các điểm tham quan du lịch nổi bật
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+                      {tour.attractions
+                        .split(',')
+                        .map((item) => item.trim())
+                        .filter(Boolean)
+                        .map((spot) => (
+                          <span
+                            key={spot}
+                            style={{
+                              fontSize: '0.82rem',
+                              fontWeight: 600,
+                              background: '#eff6ff',
+                              color: '#1d4ed8',
+                              padding: '4px 10px',
+                              borderRadius: 999,
+                              border: '1px solid #bfdbfe',
+                            }}
+                          >
+                            📍 {spot}
+                          </span>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 2. Included Hotel */}
+                {tour.hotel_name && (
+                  <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '1rem', display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                    {tour.hotel_image_url && (
+                      <img
+                        src={tour.hotel_image_url}
+                        alt={tour.hotel_name}
+                        style={{ width: 96, height: 76, objectFit: 'cover', borderRadius: 8, flexShrink: 0 }}
+                      />
+                    )}
+                    <div style={{ flex: 1, minWidth: 200 }}>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#2563eb', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: 4 }}>
+                        <Building2 size={14} /> Khách sạn lưu trú đi kèm
+                      </div>
+                      <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '1rem', marginTop: 2, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        {tour.hotel_name}
+                        <span style={{ color: '#f59e0b', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                          <Star size={13} fill="#f59e0b" /> {tour.hotel_stars} Sao
+                        </span>
+                      </div>
+                      <div style={{ fontSize: '0.83rem', color: '#475569', marginTop: 2 }}>
+                        Phòng: <strong>{tour.hotel_room_type}</strong> • {tour.hotel_address}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3. Included Transport */}
+                {tour.transport_operator && (
+                  <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 10, padding: '1rem', display: 'flex', gap: '0.9rem', alignItems: 'center' }}>
+                    <div style={{ padding: 10, borderRadius: 10, background: '#f0fdf4', color: '#15803d', flexShrink: 0 }}>
+                      {tour.transport_type === 'TRAIN' ? (
+                        <Train size={22} />
+                      ) : tour.transport_type === 'COACH' ? (
+                        <Bus size={22} />
+                      ) : (
+                        <Plane size={22} />
+                      )}
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#15803d', textTransform: 'uppercase' }}>
+                        Phương tiện di chuyển đi kèm
+                      </div>
+                      <div style={{ fontWeight: 800, color: '#0f172a', fontSize: '0.98rem', marginTop: 2 }}>
+                        {tour.transport_operator} • Mã chuyến {tour.transport_code} ({tour.transport_cabin_class})
+                      </div>
+                      <div style={{ fontSize: '0.83rem', color: '#475569', marginTop: 2 }}>
+                        {tour.transport_origin} ➔ {tour.transport_destination} • Khởi hành: <strong>{tour.transport_departure_time}</strong> (đến {tour.transport_arrival_time})
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
 
           {/* Customer reviews */}
           <Card padding="1.5rem">

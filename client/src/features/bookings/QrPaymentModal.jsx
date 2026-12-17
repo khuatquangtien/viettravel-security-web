@@ -4,7 +4,14 @@ import { bookingService } from './bookingService';
 import Button from '../../components/common/Button';
 import { formatCurrency } from '../../utils/formatters';
 
-const QrPaymentModal = ({ payment, onClose, onSuccess, onViewBookings }) => {
+const QrPaymentModal = ({
+  payment,
+  onClose,
+  onSuccess,
+  onViewBookings,
+  fetchPaymentInfo,
+  orderLabel = 'Đơn đặt tour',
+}) => {
   const [status, setStatus] = useState(payment?.status || 'PENDING');
   const [paidAmount, setPaidAmount] = useState(payment?.paidAmount || 0);
   const [checking, setChecking] = useState(false);
@@ -15,7 +22,8 @@ const QrPaymentModal = ({ payment, onClose, onSuccess, onViewBookings }) => {
     if (!payment?.bookingId) return;
     if (manual) setChecking(true);
     try {
-      const res = await bookingService.getPaymentInfo(payment.bookingId);
+      const fetcher = fetchPaymentInfo || bookingService.getPaymentInfo;
+      const res = await fetcher(payment.bookingId);
       if (res.success && res.data) {
         setStatus(res.data.status);
         setPaidAmount(res.data.paidAmount || 0);
@@ -101,7 +109,7 @@ const QrPaymentModal = ({ payment, onClose, onSuccess, onViewBookings }) => {
                 Thanh Toán Chuyển Khoản Mã QR (SePay)
               </h3>
               <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                Đơn đặt tour #{payment.bookingId} • {payment.tourTitle}
+                {orderLabel} #{payment.bookingId} • {payment.hotelName || payment.tourTitle}
               </span>
             </div>
           </div>
@@ -134,7 +142,7 @@ const QrPaymentModal = ({ payment, onClose, onSuccess, onViewBookings }) => {
                 Thanh Toán Thành Công!
               </h3>
               <p style={{ color: '#475569', fontSize: '0.92rem', marginBottom: '1.2rem' }}>
-                SePay đã tự động xác nhận giao dịch cho vé tour <strong>#{payment.bookingId}</strong>
+                SePay đã tự động xác nhận giao dịch cho {orderLabel.toLowerCase()} <strong>#{payment.bookingId}</strong>
                 {paidAmount > 0 ? ` (${formatCurrency(paidAmount)})` : ''}.
               </p>
               <Button variant="primary" onClick={onViewBookings || onClose} style={{ minWidth: 200 }}>

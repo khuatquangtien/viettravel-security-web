@@ -7,9 +7,12 @@ import TourListPage from '../features/tours/TourListPage';
 import TourDetailPage from '../features/tours/TourDetailPage';
 import BookingListPage from '../features/bookings/BookingListPage';
 import TransportListPage from '../features/transports/TransportListPage';
+import HotelListPage from '../features/hotels/HotelListPage';
 import LoginPage from '../features/auth/LoginPage';
 import RegisterPage from '../features/auth/RegisterPage';
+import AccountPage from '../features/auth/AccountPage';
 import AdminToursPage from '../features/admin/AdminToursPage';
+import AdminHotelsPage from '../features/admin/AdminHotelsPage';
 import AdminSystemToolsPage from '../features/admin/AdminSystemToolsPage';
 import AdminSecurityPage from '../features/admin/AdminSecurityPage';
 import AdminAnalyticsPage from '../features/admin/AdminAnalyticsPage';
@@ -23,6 +26,7 @@ const AppRoutes = () => {
       <Route element={<MainLayout />}>
         <Route path="/" element={<TourListPage />} />
         <Route path="/tours/:id" element={<TourDetailPage />} />
+        <Route path="/hotels" element={<HotelListPage />} />
         <Route path="/transports" element={<TransportListPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
@@ -31,6 +35,14 @@ const AppRoutes = () => {
           element={
             <ProtectedRoute>
               <BookingListPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/account"
+          element={
+            <ProtectedRoute>
+              <AccountPage />
             </ProtectedRoute>
           }
         />
@@ -48,6 +60,7 @@ const AppRoutes = () => {
         <Route index element={<Navigate to="analytics" replace />} />
         <Route path="analytics" element={<AdminAnalyticsPage />} />
         <Route path="tours" element={<AdminToursPage />} />
+        <Route path="hotels" element={<AdminHotelsPage />} />
         <Route path="system" element={<AdminSystemToolsPage />} />
         <Route path="security" element={<AdminSecurityPage />} />
       </Route>

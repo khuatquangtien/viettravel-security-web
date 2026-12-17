@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { UserPlus, AlertCircle, CheckCircle, User, Lock, Phone, CreditCard } from 'lucide-react';
+import { UserPlus, AlertCircle, CheckCircle, User, Lock, Phone, CreditCard, Mail } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
@@ -13,6 +13,7 @@ const RegisterPage = () => {
   const [formData, setFormData] = useState({
     username: '',
     fullName: '',
+    email: '',
     password: '',
     confirmPassword: '',
     phone: '',
@@ -47,6 +48,7 @@ const RegisterPage = () => {
       username: formData.username,
       password: formData.password,
       full_name: formData.fullName,
+      email: formData.email,
       phone: formData.phone,
       passport_number: formData.passportNumber,
     };
@@ -145,6 +147,18 @@ const RegisterPage = () => {
             onChange={handleChange}
             required
             placeholder="vd: Nguyễn Văn C"
+          />
+
+          <Input
+            label="Email (Gmail xác thực)"
+            name="email"
+            type="email"
+            value={formData.email}
+            onChange={handleChange}
+            required
+            placeholder="vd: nguyenvanc@gmail.com"
+            icon={Mail}
+            helperText="Dùng để nhận mã OTP xác thực khi đổi mật khẩu"
           />
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>

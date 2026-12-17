@@ -3,6 +3,8 @@ export const ENDPOINTS = {
     LOGIN: '/auth/login',
     REGISTER: '/auth/register',
     PROFILE: '/auth/profile',
+    PASSWORD: '/auth/password',
+    PASSWORD_OTP: '/auth/password/request-otp',
   },
   TOURS: {
     BASE: '/tours',
@@ -39,5 +41,13 @@ export const ENDPOINTS = {
     BOOK: '/transports/book',
     MY_BOOKINGS: '/transports/my-bookings',
     DETAIL: (id) => `/transports/${id}`,
+  },
+  HOTELS: {
+    BASE: '/hotels',
+    DETAIL: (id) => `/hotels/${id}`,
+    BOOK: '/hotels/book',
+    MY_BOOKINGS: '/hotels/my-bookings',
+    PAYMENT_INFO: (id) => `/hotels/bookings/${id}/payment-info`,
+    CANCEL: (id) => `/hotels/bookings/${id}/cancel`,
   },
 };

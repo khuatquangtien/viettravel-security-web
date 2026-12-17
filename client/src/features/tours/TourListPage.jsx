@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { tourService } from './tourService';
 import TourCard from './components/TourCard';
-import { Search, MapPin, Map, BadgePercent, ShieldCheck, Headphones, Wallet } from 'lucide-react';
+import { Search, MapPin, Map, Building2, Plane, BadgePercent, ShieldCheck, Headphones, Wallet } from 'lucide-react';
 
 const HERO_IMAGE = 'https://images.unsplash.com/photo-1528127269322-539801943592?w=1920&q=80';
 
@@ -12,12 +13,38 @@ const benefits = [
   { icon: Headphones, title: 'Hỗ trợ 24/7', text: 'Luôn sẵn sàng hỗ trợ khách hàng' },
 ];
 
-const popularDestinations = ['Đà Lạt', 'Phú Quốc', 'Hạ Long', 'Sapa', 'Hội An'];
+const SEARCH_TABS = {
+  tours: {
+    label: 'Tour Du Lịch',
+    icon: Map,
+    fieldLabel: 'Điểm đến, tên tour',
+    placeholder: 'Bạn muốn đi đâu? (vd: Đà Lạt, Phú Quốc)',
+    chips: ['Đà Lạt', 'Phú Quốc', 'Hạ Long', 'Sapa', 'Hội An'],
+  },
+  hotels: {
+    label: 'Khách Sạn',
+    icon: Building2,
+    fieldLabel: 'Thành phố, tên khách sạn hoặc resort',
+    placeholder: 'Tìm khách sạn ở đâu? (vd: Đà Lạt, Đà Nẵng, Phú Quốc)',
+    chips: ['Đà Lạt', 'Đà Nẵng', 'Phú Quốc', 'Sa Pa', 'Hà Nội'],
+  },
+  transports: {
+    label: 'Vé Máy Bay & Xe',
+    icon: Plane,
+    fieldLabel: 'Điểm đến (thành phố, sân bay, nhà ga)',
+    placeholder: 'Bạn muốn đi đến đâu? (vd: Đà Nẵng, Phú Quốc, Nha Trang)',
+    chips: ['Đà Nẵng', 'Phú Quốc', 'Đà Lạt', 'Nha Trang', 'TP. Hồ Chí Minh'],
+  },
+};
 
 const TourListPage = () => {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState('tours');
   const [tours, setTours] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const currentTab = SEARCH_TABS[activeTab];
 
   const fetchTours = async (query = '') => {
     setLoading(true);
@@ -37,14 +64,27 @@ const TourListPage = () => {
     fetchTours();
   }, []);
 
+  const executeSearch = (queryValue, tab = activeTab) => {
+    const q = queryValue.trim();
+    if (tab === 'hotels') {
+      navigate(q ? `/hotels?search=${encodeURIComponent(q)}` : '/hotels');
+      return;
+    }
+    if (tab === 'transports') {
+      navigate(q ? `/transports?destination=${encodeURIComponent(q)}` : '/transports');
+      return;
+    }
+    fetchTours(queryValue);
+  };
+
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    fetchTours(search);
+    executeSearch(search, activeTab);
   };
 
   const applyQuery = (q) => {
     setSearch(q);
-    fetchTours(q);
+    executeSearch(q, activeTab);
   };
 
   return (
@@ -57,17 +97,29 @@ const TourListPage = () => {
 
           <div className="search-card">
             <div className="search-tabs">
-              <span className="search-tab active"><Map size={18} /> Tour Du Lịch</span>
+              {Object.entries(SEARCH_TABS).map(([key, cfg]) => {
+                const Icon = cfg.icon;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`search-tab ${activeTab === key ? 'active' : ''}`}
+                    onClick={() => setActiveTab(key)}
+                  >
+                    <Icon size={18} /> {cfg.label}
+                  </button>
+                );
+              })}
             </div>
 
             <form onSubmit={handleSearchSubmit} className="search-form">
               <label className="search-field">
-                <span className="search-label">Điểm đến, tên tour</span>
+                <span className="search-label">{currentTab.fieldLabel}</span>
                 <div className="search-input-wrap">
                   <MapPin size={18} color="#0194f3" />
                   <input
                     type="text"
-                    placeholder="Bạn muốn đi đâu? (vd: Đà Lạt, Phú Quốc)"
+                    placeholder={currentTab.placeholder}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                   />
@@ -80,7 +132,7 @@ const TourListPage = () => {
 
             <div className="search-chips">
               <span>Phổ biến:</span>
-              {popularDestinations.map((d) => (
+              {currentTab.chips.map((d) => (
                 <button key={d} type="button" className="chip" onClick={() => applyQuery(d)}>{d}</button>
               ))}
               <button type="button" className="chip" onClick={() => applyQuery('')}>Tất cả</button>
