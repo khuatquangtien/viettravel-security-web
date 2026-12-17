@@ -1,10 +1,14 @@
 const { queryAll, queryOne, run } = require('../config/db');
 
 class TransportRepository {
-  async findAll({ type, origin, destination } = {}) {
+  async findAll({ type, origin, destination, ownerId } = {}) {
     let sql = `SELECT * FROM transports WHERE 1=1`;
     const params = [];
 
+    if (ownerId) {
+      sql += ` AND owner_id = ?`;
+      params.push(Number(ownerId));
+    }
     if (type && type !== 'ALL') {
       sql += ` AND type = ?`;
       params.push(type);
@@ -24,6 +28,90 @@ class TransportRepository {
 
   async findById(id) {
     return await queryOne(`SELECT * FROM transports WHERE id = ?`, [id]);
+  }
+
+  async create({
+    type,
+    operator,
+    code,
+    origin,
+    destination,
+    departure_time,
+    arrival_time,
+    duration,
+    price,
+    available_seats = 40,
+    cabin_class = 'Phổ thông',
+    image_url = '',
+    owner_id = null,
+  }) {
+    const result = await run(
+      `INSERT INTO transports (type, operator, code, origin, destination, departure_time, arrival_time, duration, price, available_seats, cabin_class, image_url, owner_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        type,
+        operator,
+        code,
+        origin,
+        destination,
+        departure_time,
+        arrival_time,
+        duration,
+        Number(price),
+        Number(available_seats ?? 40),
+        cabin_class || 'Phổ thông',
+        image_url || '',
+        owner_id ? Number(owner_id) : null,
+      ]
+    );
+    return result.lastID;
+  }
+
+  async update(
+    id,
+    {
+      type,
+      operator,
+      code,
+      origin,
+      destination,
+      departure_time,
+      arrival_time,
+      duration,
+      price,
+      available_seats,
+      cabin_class,
+      image_url,
+    }
+  ) {
+    const result = await run(
+      `UPDATE transports
+       SET type = ?, operator = ?, code = ?, origin = ?, destination = ?, departure_time = ?,
+           arrival_time = ?, duration = ?, price = ?, available_seats = ?, cabin_class = ?, image_url = ?
+       WHERE id = ?`,
+      [
+        type,
+        operator,
+        code,
+        origin,
+        destination,
+        departure_time,
+        arrival_time,
+        duration,
+        Number(price),
+        Number(available_seats ?? 40),
+        cabin_class || 'Phổ thông',
+        image_url || '',
+        id,
+      ]
+    );
+    return result.changes > 0;
+  }
+
+  async delete(id) {
+    await run(`DELETE FROM transport_bookings WHERE transport_id = ?`, [id]);
+    const result = await run(`DELETE FROM transports WHERE id = ?`, [id]);
+    return result.changes > 0;
   }
 
   async createBooking({ userId, transportId, passengerName, passengerIdCard, seatNumber, totalPrice, creditCard, notes }) {

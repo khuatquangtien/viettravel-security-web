@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { UserPlus, AlertCircle, CheckCircle, User, Lock, Phone, CreditCard, Mail } from 'lucide-react';
+import { UserPlus, AlertCircle, CheckCircle, User, Lock, Phone, CreditCard, Mail, Store } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
@@ -18,6 +18,7 @@ const RegisterPage = () => {
     confirmPassword: '',
     phone: '',
     passportNumber: '',
+    role: 'customer',
   });
 
   const [error, setError] = useState('');
@@ -51,6 +52,7 @@ const RegisterPage = () => {
       email: formData.email,
       phone: formData.phone,
       passport_number: formData.passportNumber,
+      role: formData.role,
     };
 
     const res = await register(payload);
@@ -129,6 +131,55 @@ const RegisterPage = () => {
         )}
 
         <form onSubmit={handleSubmit}>
+          {/* Account Role Selector */}
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.45rem' }}>
+              Loại tài khoản
+            </label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
+              <button
+                type="button"
+                onClick={() => setFormData((prev) => ({ ...prev, role: 'customer' }))}
+                style={{
+                  padding: '0.7rem',
+                  borderRadius: 10,
+                  border: formData.role === 'customer' ? '2px solid #2563eb' : '1px solid #cbd5e1',
+                  background: formData.role === 'customer' ? '#eff6ff' : '#ffffff',
+                  color: formData.role === 'customer' ? '#1d4ed8' : '#334155',
+                  fontWeight: 700,
+                  fontSize: '0.86rem',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem',
+                }}
+              >
+                <User size={16} /> Khách hàng
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormData((prev) => ({ ...prev, role: 'provider' }))}
+                style={{
+                  padding: '0.7rem',
+                  borderRadius: 10,
+                  border: formData.role === 'provider' ? '2px solid #0284c7' : '1px solid #cbd5e1',
+                  background: formData.role === 'provider' ? '#ecfeff' : '#ffffff',
+                  color: formData.role === 'provider' ? '#0e7490' : '#334155',
+                  fontWeight: 700,
+                  fontSize: '0.86rem',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem',
+                }}
+              >
+                <Store size={16} /> Nhà cung cấp
+              </button>
+            </div>
+          </div>
+
           <Input
             label="Tên đăng nhập"
             name="username"

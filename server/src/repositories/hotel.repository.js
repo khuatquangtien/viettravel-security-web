@@ -38,10 +38,14 @@ class HotelRepository {
     };
   }
 
-  async findAll({ city, stars, search, guests } = {}) {
+  async findAll({ city, stars, search, guests, ownerId } = {}) {
     let sql = `SELECT * FROM hotels WHERE 1=1`;
     const params = [];
 
+    if (ownerId) {
+      sql += ` AND owner_id = ?`;
+      params.push(Number(ownerId));
+    }
     if (city && city !== 'ALL') {
       sql += ` AND city LIKE ?`;
       params.push(`%${city}%`);
@@ -114,10 +118,10 @@ class HotelRepository {
     }
   }
 
-  async create({ name, city, address, stars, room_type, price_per_night, available_rooms, amenities, description, image_url, rooms }) {
+  async create({ name, city, address, stars, room_type, price_per_night, available_rooms, amenities, description, image_url, rooms, owner_id = null }) {
     const result = await run(
-      `INSERT INTO hotels (name, city, address, stars, room_type, price_per_night, available_rooms, amenities, description, image_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO hotels (name, city, address, stars, room_type, price_per_night, available_rooms, amenities, description, image_url, owner_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         name,
         city,
@@ -129,6 +133,7 @@ class HotelRepository {
         amenities || '',
         description || '',
         image_url || 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&auto=format&fit=crop',
+        owner_id ? Number(owner_id) : null,
       ]
     );
     const hotelId = result.lastID;

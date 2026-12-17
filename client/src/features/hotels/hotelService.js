@@ -6,6 +6,10 @@ export const hotelService = {
     return await axiosClient.get(ENDPOINTS.HOTELS.BASE, { params });
   },
 
+  getMyHotels: async () => {
+    return await axiosClient.get(ENDPOINTS.HOTELS.MINE);
+  },
+
   getHotelById: async (id) => {
     return await axiosClient.get(ENDPOINTS.HOTELS.DETAIL(id));
   },

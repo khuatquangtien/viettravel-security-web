@@ -2,6 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout';
 import AdminLayout from '../components/layout/AdminLayout';
+import ProviderLayout from '../components/layout/ProviderLayout';
 
 import TourListPage from '../features/tours/TourListPage';
 import TourDetailPage from '../features/tours/TourDetailPage';
@@ -16,8 +17,10 @@ import AdminHotelsPage from '../features/admin/AdminHotelsPage';
 import AdminSystemToolsPage from '../features/admin/AdminSystemToolsPage';
 import AdminSecurityPage from '../features/admin/AdminSecurityPage';
 import AdminAnalyticsPage from '../features/admin/AdminAnalyticsPage';
+import ProviderTransportsPage from '../features/provider/ProviderTransportsPage';
 import ProtectedRoute from './ProtectedRoute';
 import AdminRoute from './AdminRoute';
+import ProviderRoute from './ProviderRoute';
 
 const AppRoutes = () => {
   return (
@@ -63,6 +66,21 @@ const AppRoutes = () => {
         <Route path="hotels" element={<AdminHotelsPage />} />
         <Route path="system" element={<AdminSystemToolsPage />} />
         <Route path="security" element={<AdminSecurityPage />} />
+      </Route>
+
+      {/* ===== Provider Portal (Tour, Hotel, Transport Suppliers) ===== */}
+      <Route
+        path="/provider"
+        element={
+          <ProviderRoute>
+            <ProviderLayout />
+          </ProviderRoute>
+        }
+      >
+        <Route index element={<Navigate to="tours" replace />} />
+        <Route path="tours" element={<AdminToursPage providerMode />} />
+        <Route path="hotels" element={<AdminHotelsPage providerMode />} />
+        <Route path="transports" element={<ProviderTransportsPage />} />
       </Route>
 
       {/* Old lab URL now lives in the admin area */}

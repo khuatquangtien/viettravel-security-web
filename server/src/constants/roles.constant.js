@@ -1,5 +1,6 @@
 const ROLES = {
   ADMIN: 'admin',
+  PROVIDER: 'provider',
   CUSTOMER: 'customer',
 };
 

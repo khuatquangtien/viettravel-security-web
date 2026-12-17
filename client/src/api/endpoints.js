@@ -8,6 +8,7 @@ export const ENDPOINTS = {
   },
   TOURS: {
     BASE: '/tours',
+    MINE: '/tours/mine',
     SEARCH: '/tours/search',
     DETAIL: (id) => `/tours/${id}`,
   },
@@ -38,12 +39,14 @@ export const ENDPOINTS = {
   },
   TRANSPORTS: {
     BASE: '/transports',
+    MINE: '/transports/mine',
     BOOK: '/transports/book',
     MY_BOOKINGS: '/transports/my-bookings',
     DETAIL: (id) => `/transports/${id}`,
   },
   HOTELS: {
     BASE: '/hotels',
+    MINE: '/hotels/mine',
     DETAIL: (id) => `/hotels/${id}`,
     BOOK: '/hotels/book',
     MY_BOOKINGS: '/hotels/my-bookings',

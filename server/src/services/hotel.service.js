@@ -38,6 +38,10 @@ class HotelService {
     return await hotelRepo.findAll(filters);
   }
 
+  async getMyHotels(ownerId) {
+    return await hotelRepo.findAll({ ownerId });
+  }
+
   async getHotelById(id) {
     const hotel = await hotelRepo.findById(id);
     if (!hotel) {
@@ -46,29 +50,39 @@ class HotelService {
     return hotel;
   }
 
-  async createHotel(data) {
+  async createHotel(data, currentUser) {
     const { name, city, address, price_per_night } = data;
     if (!name || !city || !address || !price_per_night) {
       throw ApiError.badRequest('Vui lòng nhập đầy đủ Tên khách sạn, Thành phố, Địa chỉ và Giá mỗi đêm.');
     }
-    const id = await hotelRepo.create(data);
+    const id = await hotelRepo.create({
+      ...data,
+      owner_id: currentUser ? currentUser.id : null,
+    });
     return await hotelRepo.findById(id);
   }
 
-  async updateHotel(id, data) {
+  async updateHotel(id, data, { currentUser, isSecureMode } = {}) {
     const existing = await hotelRepo.findById(id);
     if (!existing) {
       throw ApiError.notFound(`Không tìm thấy khách sạn #${id}.`);
+    }
+    if (isSecureMode && currentUser && currentUser.role !== 'admin' && Number(existing.owner_id) !== Number(currentUser.id)) {
+      throw ApiError.forbidden('Bạn không có quyền chỉnh sửa khách sạn của nhà cung cấp khác.');
     }
     await hotelRepo.update(id, { ...existing, ...data });
     return await hotelRepo.findById(id);
   }
 
-  async deleteHotel(id) {
-    const deleted = await hotelRepo.delete(id);
-    if (!deleted) {
+  async deleteHotel(id, { currentUser, isSecureMode } = {}) {
+    const existing = await hotelRepo.findById(id);
+    if (!existing) {
       throw ApiError.notFound(`Không tìm thấy khách sạn #${id} để xóa.`);
     }
+    if (isSecureMode && currentUser && currentUser.role !== 'admin' && Number(existing.owner_id) !== Number(currentUser.id)) {
+      throw ApiError.forbidden('Bạn không có quyền xóa khách sạn của nhà cung cấp khác.');
+    }
+    await hotelRepo.delete(id);
     return { deletedId: Number(id) };
   }
 

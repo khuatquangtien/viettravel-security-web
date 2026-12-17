@@ -27,6 +27,10 @@ class TourRepository {
     return await queryAll(`${TOUR_SELECT_WITH_RELATIONS} WHERE t.is_secret = 0 ORDER BY t.id DESC`);
   }
 
+  async findByOwnerId(ownerId) {
+    return await queryAll(`${TOUR_SELECT_WITH_RELATIONS} WHERE t.owner_id = ? ORDER BY t.id DESC`, [ownerId]);
+  }
+
   async findById(id) {
     return await queryOne(`${TOUR_SELECT_WITH_RELATIONS} WHERE t.id = ?`, [id]);
   }
@@ -66,10 +70,11 @@ class TourRepository {
     hotel_id = null,
     transport_id = null,
     attractions = '',
+    owner_id = null,
   }) {
     const result = await run(
-      `INSERT INTO tours (title, destination, price, duration, description, image_url, is_secret, hotel_id, transport_id, attractions)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tours (title, destination, price, duration, description, image_url, is_secret, hotel_id, transport_id, attractions, owner_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         title,
         destination,
@@ -81,6 +86,7 @@ class TourRepository {
         hotel_id ? Number(hotel_id) : null,
         transport_id ? Number(transport_id) : null,
         attractions || '',
+        owner_id ? Number(owner_id) : null,
       ]
     );
     return result.lastID;

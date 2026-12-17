@@ -22,7 +22,7 @@ const EMPTY_FORM = {
   attractions: '',
 };
 
-const AdminToursPage = () => {
+const AdminToursPage = ({ providerMode = false }) => {
   const [tours, setTours] = useState([]);
   const [hotels, setHotels] = useState([]);
   const [transports, setTransports] = useState([]);
@@ -37,7 +37,7 @@ const AdminToursPage = () => {
 
   const loadTours = async () => {
     try {
-      const res = await tourService.getAllTours();
+      const res = providerMode ? await tourService.getMyTours() : await tourService.getAllTours();
       if (res.success && res.data) {
         setTours(res.data.tours || []);
       }
@@ -171,11 +171,15 @@ const AdminToursPage = () => {
     <>
       <div className="admin-page-head">
         <div>
-          <h1>Quản lý Tour</h1>
-          <p>Thêm, chỉnh sửa và xóa các tour du lịch đang kinh doanh.</p>
+          <h1>{providerMode ? 'Tour Du Lịch Của Tôi' : 'Quản lý Tour'}</h1>
+          <p>
+            {providerMode
+              ? 'Đăng tải và quản lý các tour du lịch trọn gói do bạn cung cấp.'
+              : 'Thêm, chỉnh sửa và xóa các tour du lịch đang kinh doanh.'}
+          </p>
         </div>
         <Button variant="primary" icon={Plus} onClick={openCreateForm}>
-          Thêm Tour Mới
+          {providerMode ? 'Đăng Tour Mới' : 'Thêm Tour Mới'}
         </Button>
       </div>
 

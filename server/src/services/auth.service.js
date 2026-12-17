@@ -79,10 +79,12 @@ class AuthService {
     }
   }
 
-  async register({ username, password, fullName, email, phone, passportNumber, isSecureMode }) {
+  async register({ username, password, fullName, email, phone, passportNumber, role, isSecureMode }) {
     if (!username || !password || !fullName) {
       throw ApiError.badRequest('Vui lòng cung cấp đầy đủ tên đăng nhập, mật khẩu và họ tên.');
     }
+
+    const assignedRole = role === 'provider' ? 'provider' : 'customer';
 
     const cleanEmail = email ? email.trim().toLowerCase() : null;
     if (cleanEmail && !EMAIL_REGEX.test(cleanEmail)) {
@@ -122,7 +124,7 @@ class AuthService {
       password_plain: passwordPlain,
       full_name: fullName.trim(),
       email: cleanEmail,
-      role: 'customer',
+      role: assignedRole,
       passport_number: passportNumber ? passportNumber.trim() : null,
       phone: phone ? phone.trim() : null
     });
@@ -132,7 +134,7 @@ class AuthService {
       username: cleanUsername,
       full_name: fullName.trim(),
       email: cleanEmail,
-      role: 'customer',
+      role: assignedRole,
       message: 'Đăng ký tài khoản thành công! Bạn có thể đăng nhập ngay.'
     };
   }

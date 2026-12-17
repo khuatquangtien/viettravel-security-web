@@ -77,6 +77,7 @@ export const AuthProvider = ({ children }) => {
         loading,
         isAuthenticated: !!user,
         isAdmin: user?.role === ROLES.ADMIN,
+        isProvider: user?.role === ROLES.PROVIDER,
       }}
     >
       {children}

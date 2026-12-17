@@ -27,7 +27,7 @@ const EMPTY_FORM = {
   rooms: DEFAULT_ROOM_TIERS,
 };
 
-const AdminHotelsPage = () => {
+const AdminHotelsPage = ({ providerMode = false }) => {
   const [hotels, setHotels] = useState([]);
   const [msg, setMsg] = useState('');
 
@@ -39,7 +39,7 @@ const AdminHotelsPage = () => {
 
   const loadHotels = async () => {
     try {
-      const res = await hotelService.getHotels();
+      const res = providerMode ? await hotelService.getMyHotels() : await hotelService.getHotels();
       if (res.success && res.data) {
         setHotels(res.data.hotels || []);
       }
@@ -199,11 +199,15 @@ const AdminHotelsPage = () => {
     <>
       <div className="admin-page-head">
         <div>
-          <h1>Quản lý Khách Sạn</h1>
-          <p>Thêm, chỉnh sửa, cập nhật số phòng trống và xóa khách sạn đối tác.</p>
+          <h1>{providerMode ? 'Khách Sạn Của Tôi' : 'Quản lý Khách Sạn'}</h1>
+          <p>
+            {providerMode
+              ? 'Đăng tải và quản lý khách sạn cùng các hạng phòng (2, 4, 6 người...) của bạn.'
+              : 'Thêm, chỉnh sửa, cập nhật số phòng trống và xóa khách sạn đối tác.'}
+          </p>
         </div>
         <Button variant="primary" icon={Plus} onClick={openCreateForm}>
-          Thêm Khách Sạn Mới
+          {providerMode ? 'Đăng Khách Sạn Mới' : 'Thêm Khách Sạn Mới'}
         </Button>
       </div>
 

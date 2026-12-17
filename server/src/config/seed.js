@@ -54,9 +54,11 @@ const initDatabase = async () => {
       hotel_id INTEGER,
       transport_id INTEGER,
       attractions TEXT,
+      owner_id INTEGER,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (hotel_id) REFERENCES hotels(id),
-      FOREIGN KEY (transport_id) REFERENCES transports(id)
+      FOREIGN KEY (transport_id) REFERENCES transports(id),
+      FOREIGN KEY (owner_id) REFERENCES users(id)
     );
 
     CREATE TABLE bookings (
@@ -106,7 +108,9 @@ const initDatabase = async () => {
       available_seats INTEGER NOT NULL DEFAULT 40,
       cabin_class TEXT DEFAULT 'Phổ thông', -- Phổ thông / Thương gia / Giường nằm / VIP
       image_url TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      owner_id INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (owner_id) REFERENCES users(id)
     );
 
     -- NEW: Bảng Đặt Vé Phương Tiện
@@ -139,7 +143,9 @@ const initDatabase = async () => {
       amenities TEXT,
       description TEXT,
       image_url TEXT,
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      owner_id INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (owner_id) REFERENCES users(id)
     );
 
     -- NEW: Bảng Loại Phòng Khách Sạn (2 người, 4 người, 6 người...)
@@ -191,8 +197,9 @@ const initDatabase = async () => {
   // Hash passwords
   const adminHash = await bcrypt.hash('admin123', 10);
   const userHash = await bcrypt.hash('password123', 10);
+  const providerHash = await bcrypt.hash('provider123', 10);
 
-  // 1. Insert Users
+  // 1. Insert Users (IDs 1..13 + 14=provider1, 15=provider2)
   const users = [
     ['admin', adminHash, 'admin123', 'Quản Trị Viên Hệ Thống', 'admin.viettravel@gmail.com', 'admin', 'PASSPORT-ADMIN-01', '0988888888'],
     ['nguyenvana', userHash, 'password123', 'Nguyễn Văn A', 'nguyenvana@gmail.com', 'customer', 'B1234567', '0901234567'],
@@ -206,7 +213,9 @@ const initDatabase = async () => {
     ['nguyenmank', userHash, 'password123', 'Nguyễn Mạnh Khôi', 'nguyenmank@gmail.com', 'customer', 'K9900112', '0989012345'],
     ['tranlanl', userHash, 'password123', 'Trần Lan Linh', 'tranlanl@gmail.com', 'customer', 'L3344556', '0990123456'],
     ['dothim', userHash, 'password123', 'Đỗ Thị Mai', 'dothim@gmail.com', 'customer', 'M7788991', '0909876543'],
-    ['phanvant', userHash, 'password123', 'Phan Văn Tiến', 'phanvant@gmail.com', 'customer', 'T1234987', '0918765432']
+    ['phanvant', userHash, 'password123', 'Phan Văn Tiến', 'phanvant@gmail.com', 'customer', 'T1234987', '0918765432'],
+    ['provider1', providerHash, 'provider123', 'Đối Tác Lữ Hành Miền Bắc', 'provider1.viettravel@gmail.com', 'provider', 'PROV-001', '0905111222'],
+    ['provider2', providerHash, 'provider123', 'Đối Tác Nghỉ Dưỡng Miền Nam', 'provider2.viettravel@gmail.com', 'provider', 'PROV-002', '0905333444']
   ];
 
   for (const u of users) {
@@ -234,11 +243,12 @@ const initDatabase = async () => {
     ['Miền Tây Sông Nước Cần Thơ - Bến Tre 2N1Đ', 'Cần Thơ', 1800000, '2 ngày 1 đêm', 'Trải nghiệm chợ nổi Cái Răng tấp nập lúc rạng sáng, thưởng thức trái cây miệt vườn và đờn ca tài tử.', 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&auto=format&fit=crop', 0, 10, 11, 'Chợ nổi Cái Răng, Bến Ninh Kiều, Nhà cổ Bình Thủy, Cồn Phụng Bến Tre']
   ];
 
-  for (const t of tours) {
+  for (let i = 0; i < tours.length; i++) {
+    const ownerId = i % 2 === 0 ? 14 : 15; // provider1 (14) & provider2 (15)
     await run(
-      `INSERT INTO tours (title, destination, price, duration, description, image_url, is_secret, hotel_id, transport_id, attractions)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      t
+      `INSERT INTO tours (title, destination, price, duration, description, image_url, is_secret, hotel_id, transport_id, attractions, owner_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [...tours[i], ownerId]
     );
   }
   console.log(`Inserted ${tours.length} tours.`);
@@ -342,11 +352,12 @@ const initDatabase = async () => {
     ['COACH', 'Cúc Tùng Limousine', 'CT-NT11', 'TP. Hồ Chí Minh (Quận 1)', 'Nha Trang (Đường 23/10)', '21:30', '05:30 (+1)', '8h 00m', 490000, 21, 'Cabin riêng tư Massage', 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?w=800&auto=format&fit=crop']
   ];
 
-  for (const tr of transports) {
+  for (let i = 0; i < transports.length; i++) {
+    const ownerId = i % 2 === 0 ? 14 : 15;
     await run(
-      `INSERT INTO transports (type, operator, code, origin, destination, departure_time, arrival_time, duration, price, available_seats, cabin_class, image_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      tr
+      `INSERT INTO transports (type, operator, code, origin, destination, departure_time, arrival_time, duration, price, available_seats, cabin_class, image_url, owner_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [...transports[i], ownerId]
     );
   }
   console.log(`Inserted ${transports.length} transport schedules (Flights, Trains, Coaches).`);
@@ -500,10 +511,11 @@ const initDatabase = async () => {
 
   for (let idx = 0; idx < hotels.length; idx++) {
     const h = hotels[idx];
+    const ownerId = idx % 2 === 0 ? 14 : 15;
     const res = await run(
-      `INSERT INTO hotels (name, city, address, stars, room_type, price_per_night, available_rooms, amenities, description, image_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      h
+      `INSERT INTO hotels (name, city, address, stars, room_type, price_per_night, available_rooms, amenities, description, image_url, owner_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [...h, ownerId]
     );
     const hotelId = res.lastID;
     const basePrice = Number(h[5]);

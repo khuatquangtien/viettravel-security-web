@@ -13,6 +13,15 @@ class HotelController {
     }
   }
 
+  async getMine(req, res, next) {
+    try {
+      const hotels = await hotelService.getMyHotels(req.user.id);
+      return ApiResponse.success(res, { count: hotels.length, hotels }, 'Lấy danh sách khách sạn của bạn thành công');
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async getHotelById(req, res, next) {
     try {
       const hotel = await hotelService.getHotelById(req.params.id);
@@ -24,7 +33,7 @@ class HotelController {
 
   async create(req, res, next) {
     try {
-      const hotel = await hotelService.createHotel(req.body);
+      const hotel = await hotelService.createHotel(req.body, req.user);
       return ApiResponse.success(res, hotel, 'Thêm khách sạn mới thành công', STATUS_CODES.CREATED);
     } catch (err) {
       next(err);
@@ -33,7 +42,10 @@ class HotelController {
 
   async update(req, res, next) {
     try {
-      const hotel = await hotelService.updateHotel(req.params.id, req.body);
+      const hotel = await hotelService.updateHotel(req.params.id, req.body, {
+        currentUser: req.user,
+        isSecureMode: req.isSecureMode,
+      });
       return ApiResponse.success(res, hotel, `Cập nhật khách sạn #${req.params.id} thành công`);
     } catch (err) {
       next(err);
@@ -42,7 +54,10 @@ class HotelController {
 
   async delete(req, res, next) {
     try {
-      const result = await hotelService.deleteHotel(req.params.id);
+      const result = await hotelService.deleteHotel(req.params.id, {
+        currentUser: req.user,
+        isSecureMode: req.isSecureMode,
+      });
       return ApiResponse.success(res, result, `Đã xóa khách sạn #${req.params.id} thành công`);
     } catch (err) {
       next(err);

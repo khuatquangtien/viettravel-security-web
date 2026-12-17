@@ -15,11 +15,12 @@ import {
   Building2,
   Settings,
   ChevronDown,
+  Store,
 } from 'lucide-react';
 import Badge from '../common/Badge';
 
 const Navbar = () => {
-  const { user, logout, isAuthenticated, isAdmin } = useAuth();
+  const { user, logout, isAuthenticated, isAdmin, isProvider } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -53,6 +54,7 @@ const Navbar = () => {
     { to: '/hotels', label: 'Khách Sạn', icon: Building2 },
     { to: '/transports', label: 'Vé Máy Bay & Xe', icon: Plane },
     { to: '/bookings', label: 'Vé & Hóa Đơn', icon: Ticket },
+    ...(isProvider ? [{ to: '/provider', label: 'Kênh Nhà Cung Cấp', icon: Store }] : []),
     ...(isAdmin ? [{ to: '/admin', label: 'Trang Quản Trị', icon: Briefcase }] : []),
   ];
 
@@ -81,6 +83,7 @@ const Navbar = () => {
                 </span>
                 <span className="user-name">{user.full_name}</span>
                 {isAdmin && <Badge variant="warning">admin</Badge>}
+                {isProvider && <Badge variant="info">provider</Badge>}
                 <ChevronDown size={15} className={`user-chevron ${menuOpen ? 'rotated' : ''}`} />
               </button>
 
@@ -102,6 +105,12 @@ const Navbar = () => {
                   <Link to="/account?tab=settings" className="user-menu-item">
                     <Settings size={16} /> Cài đặt
                   </Link>
+
+                  {isProvider && (
+                    <Link to="/provider" className="user-menu-item">
+                      <Store size={16} /> Kênh Nhà Cung Cấp
+                    </Link>
+                  )}
 
                   {isAdmin && (
                     <Link to="/admin" className="user-menu-item">
