@@ -16,6 +16,7 @@ import {
   Settings,
   ChevronDown,
   Store,
+  Clapperboard,
 } from 'lucide-react';
 import Badge from '../common/Badge';
 
@@ -53,6 +54,7 @@ const Navbar = () => {
     { to: '/', label: 'Tour Du Lịch', icon: Map },
     { to: '/hotels', label: 'Khách Sạn', icon: Building2 },
     { to: '/transports', label: 'Vé Máy Bay & Xe', icon: Plane },
+    { to: '/videos', label: 'Video Khám Phá', icon: Clapperboard },
     { to: '/bookings', label: 'Vé & Hóa Đơn', icon: Ticket },
     ...(isProvider ? [{ to: '/provider', label: 'Kênh Nhà Cung Cấp', icon: Store }] : []),
     ...(isAdmin ? [{ to: '/admin', label: 'Trang Quản Trị', icon: Briefcase }] : []),

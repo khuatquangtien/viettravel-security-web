@@ -43,7 +43,8 @@ app.use(securityModeMiddleware);
 app.use((req, res, next) => {
   if (req.isSecureMode) {
     helmet({
-      contentSecurityPolicy: false
+      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
     })(req, res, next);
   } else {
     // In Vulnerable Mode, Express explicitly displays X-Powered-By header

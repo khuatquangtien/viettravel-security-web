@@ -1,12 +1,13 @@
 import React from 'react';
 import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom';
-import { Compass, Map, Building2, Plane, Home, LogOut, User, Store } from 'lucide-react';
+import { Compass, Map, Building2, Plane, Home, LogOut, User, Store, Clapperboard } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const menu = [
   { to: '/provider/tours', label: 'Tour của tôi', icon: Map },
   { to: '/provider/hotels', label: 'Khách sạn của tôi', icon: Building2 },
   { to: '/provider/transports', label: 'Phương tiện của tôi', icon: Plane },
+  { to: '/provider/videos', label: 'Video ngắn của tôi', icon: Clapperboard },
 ];
 
 const ProviderLayout = () => {

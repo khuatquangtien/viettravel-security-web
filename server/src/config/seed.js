@@ -6,6 +6,9 @@ const initDatabase = async () => {
 
   // Create tables
   await exec(`
+    DROP TABLE IF EXISTS video_comments;
+    DROP TABLE IF EXISTS video_likes;
+    DROP TABLE IF EXISTS videos;
     DROP TABLE IF EXISTS password_otps;
     DROP TABLE IF EXISTS hotel_bookings;
     DROP TABLE IF EXISTS hotel_rooms;
@@ -39,6 +42,44 @@ const initDatabase = async () => {
       attempts INTEGER NOT NULL DEFAULT 0,
       used INTEGER NOT NULL DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
+
+    -- NEW: Bảng Video ngắn kiểu TikTok (Reels Du Lịch 1-2 phút)
+    CREATE TABLE videos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT,
+      location TEXT,
+      video_url TEXT NOT NULL,
+      thumbnail_url TEXT,
+      duration_seconds INTEGER NOT NULL DEFAULT 60,
+      tour_id INTEGER,
+      views_count INTEGER NOT NULL DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id),
+      FOREIGN KEY (tour_id) REFERENCES tours(id)
+    );
+
+    CREATE TABLE video_likes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      video_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(video_id, user_id),
+      FOREIGN KEY (video_id) REFERENCES videos(id),
+      FOREIGN KEY (user_id) REFERENCES users(id)
+    );
+
+    CREATE TABLE video_comments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      video_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      author_name TEXT NOT NULL,
+      content TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (video_id) REFERENCES videos(id),
       FOREIGN KEY (user_id) REFERENCES users(id)
     );
 
@@ -552,6 +593,90 @@ const initDatabase = async () => {
     );
   }
   console.log(`Inserted ${hotelBookings.length} hotel bookings.`);
+
+  // 9. NEW: Insert Short Travel Videos (TikTok-style Reels 1-2 min)
+  const videos = [
+    [
+      14,
+      'Săn mây bình minh Đà Lạt — Đồi chè Cầu Đất đẹp mê hồn ☁️🌲',
+      'Trải nghiệm 60 giây săn mây buổi sớm tại Đà Lạt, uống cà phê nóng giữa rừng thông và check-in Hồ Xuân Hương.',
+      'Đà Lạt',
+      'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+      'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&auto=format&fit=crop',
+      60,
+      1,
+      1280
+    ],
+    [
+      15,
+      'Hoàng hôn biển đảo Phú Quốc & Cáp treo Hòn Thơm 🌅🏝️',
+      'Nước biển trong xanh như ngọc tại Bãi Sao, ngắm hoàng hôn rực rỡ ở Sunset Sanato — đi là nhớ mãi!',
+      'Phú Quốc',
+      'https://vjs.zencdn.net/v/oceans.mp4',
+      'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?w=800&auto=format&fit=crop',
+      60,
+      3,
+      2450
+    ],
+    [
+      14,
+      'Check-in Cầu Vàng Bà Nà Hills & Phố cổ Hội An về đêm ✨🏮',
+      'Một ngày trọn vẹn từ mây trắng Bà Nà đến ánh đèn lồng lung linh phố cổ Hội An.',
+      'Đà Nẵng - Hội An',
+      'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/friday.mp4',
+      'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop',
+      75,
+      4,
+      1890
+    ],
+    [
+      15,
+      'Du thuyền 5 sao Vịnh Hạ Long — Chèo Kayak xuyên hang động 🚤🌊',
+      'Hành trình 2N1Đ ngủ đêm trên du thuyền giữa kỳ quan thiên nhiên thế giới Vịnh Hạ Long.',
+      'Hạ Long',
+      'https://test-videos.co.uk/vids/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4',
+      'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop',
+      90,
+      2,
+      3120
+    ]
+  ];
+
+  for (const v of videos) {
+    await run(
+      `INSERT INTO videos (user_id, title, description, location, video_url, thumbnail_url, duration_seconds, tour_id, views_count)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      v
+    );
+  }
+  console.log(`Inserted ${videos.length} short travel videos.`);
+
+  // Sample Likes
+  const videoLikes = [
+    [1, 2], [1, 3], [1, 4], [1, 5],
+    [2, 2], [2, 3], [2, 6],
+    [3, 3], [3, 4],
+    [4, 2], [4, 5], [4, 7]
+  ];
+  for (const vl of videoLikes) {
+    await run(`INSERT OR IGNORE INTO video_likes (video_id, user_id) VALUES (?, ?)`, vl);
+  }
+
+  // Sample Comments
+  const videoComments = [
+    [1, 2, 'Nguyễn Văn A', 'Đà Lạt mùa này săn mây đẹp quá, cuối tuần này đặt tour đi luôn!'],
+    [1, 3, 'Trần Thị B', 'Khách sạn Dalat Palace trong tour này view hồ siêu đỉnh luôn ạ 😍'],
+    [2, 4, 'Lê Thị Cúc', 'Phú Quốc nước trong thật sự, cáp treo Hòn Thơm đi cực đã!'],
+    [3, 5, 'Phạm Văn Dũng', 'Hội An buổi tối thả đèn hoa đăng lung linh lắm mọi người ơi.'],
+    [4, 2, 'Nguyễn Văn A', 'Chèo kayak ở Vịnh Hạ Long là trải nghiệm đáng thử nhất năm!']
+  ];
+  for (const vc of videoComments) {
+    await run(
+      `INSERT INTO video_comments (video_id, user_id, author_name, content) VALUES (?, ?, ?, ?)`,
+      vc
+    );
+  }
+  console.log(`Inserted ${videoComments.length} video comments.`);
 
   console.log('--- Database seeding completed successfully! ---');
   db.close();

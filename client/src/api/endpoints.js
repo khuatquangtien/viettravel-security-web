@@ -53,4 +53,11 @@ export const ENDPOINTS = {
     PAYMENT_INFO: (id) => `/hotels/bookings/${id}/payment-info`,
     CANCEL: (id) => `/hotels/bookings/${id}/cancel`,
   },
+  VIDEOS: {
+    BASE: '/videos',
+    MINE: '/videos/mine',
+    DETAIL: (id) => `/videos/${id}`,
+    LIKE: (id) => `/videos/${id}/like`,
+    COMMENTS: (id) => `/videos/${id}/comments`,
+  },
 };
