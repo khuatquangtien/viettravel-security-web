@@ -14,6 +14,10 @@ class ApiResponse {
     });
   }
 
+  static created(res, data = null, message = 'Tạo mới thành công', meta = {}) {
+    return ApiResponse.success(res, data, message, STATUS_CODES.CREATED, meta);
+  }
+
   static error(res, message = 'Đã có lỗi xảy ra', statusCode = STATUS_CODES.INTERNAL_SERVER_ERROR, errors = null, meta = {}) {
     return res.status(statusCode).json({
       success: false,

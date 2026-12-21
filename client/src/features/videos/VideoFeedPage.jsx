@@ -85,7 +85,7 @@ const VideoReelCard = ({
     <div
       ref={cardRef}
       style={{
-        height: 'calc(100vh - 130px)',
+        height: '100%',
         minHeight: 540,
         scrollSnapAlign: 'start',
         display: 'flex',
@@ -99,7 +99,7 @@ const VideoReelCard = ({
           position: 'relative',
           height: '100%',
           width: 'min(420px, 94vw)',
-          background: '#0f172a',
+          background: '#000000',
           borderRadius: 20,
           overflow: 'hidden',
           boxShadow: '0 20px 50px rgba(15, 23, 42, 0.38)',
@@ -535,6 +535,10 @@ const VideoFeedPage = () => {
   };
 
   const handleOpenComments = async (video) => {
+    if (activeVideo?.id === video.id) {
+      setActiveVideo(null);
+      return;
+    }
     setActiveVideo(video);
     setComments([]);
     setCommentsLoading(true);
@@ -593,7 +597,17 @@ const VideoFeedPage = () => {
   };
 
   return (
-    <div style={{ background: '#0b1120', minHeight: 'calc(100vh - 110px)', position: 'relative' }}>
+    <div
+      style={{
+        background: '#000000',
+        flex: 1,
+        height: '100%',
+        minHeight: 0,
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
       {/* Top Floating Controls */}
       <div
         style={{
@@ -675,129 +689,159 @@ const VideoFeedPage = () => {
         </div>
       ) : (
         <div
-          ref={feedRef}
           style={{
-            height: 'calc(100vh - 115px)',
-            overflowY: 'scroll',
-            scrollSnapType: 'y mandatory',
-            scrollBehavior: 'smooth',
-          }}
-        >
-          {videos.map((v) => (
-            <VideoReelCard
-              key={v.id}
-              video={v}
-              isMuted={isMuted}
-              onToggleMute={() => setIsMuted((m) => !m)}
-              onLike={handleLike}
-              onOpenComments={handleOpenComments}
-              onShare={handleShare}
-              copiedId={copiedId}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Slide-out Comments Drawer */}
-      {activeVideo && (
-        <div
-          onClick={() => setActiveVideo(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'rgba(15, 23, 42, 0.55)',
-            zIndex: 999,
+            flex: 1,
+            height: '100%',
+            minHeight: 0,
             display: 'flex',
-            justifyContent: 'flex-end',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '1rem',
+            padding: '0 1rem',
+            overflow: 'hidden',
           }}
         >
           <div
-            onClick={(e) => e.stopPropagation()}
+            ref={feedRef}
             style={{
-              width: 'min(420px, 100vw)',
+              width: 'min(420px, 94vw)',
               height: '100%',
-              background: '#ffffff',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '-12px 0 35px rgba(15, 23, 42, 0.25)',
+              overflowY: 'scroll',
+              scrollSnapType: 'y mandatory',
+              scrollBehavior: 'smooth',
+              scrollbarWidth: 'none',
+              flexShrink: 0,
             }}
           >
+            {videos.map((v) => (
+              <VideoReelCard
+                key={v.id}
+                video={v}
+                isMuted={isMuted}
+                onToggleMute={() => setIsMuted((m) => !m)}
+                onLike={handleLike}
+                onOpenComments={handleOpenComments}
+                onShare={handleShare}
+                copiedId={copiedId}
+              />
+            ))}
+          </div>
+
+          {/* Side-by-side Comments Panel next to Video */}
+          {activeVideo && (
             <div
               style={{
-                padding: '1.1rem 1.25rem',
-                borderBottom: '1px solid #e2e8f0',
+                width: 'min(380px, 90vw)',
+                height: 'calc(100% - 1.5rem)',
+                minHeight: 540,
+                background: '#ffffff',
+                borderRadius: 20,
+                overflow: 'hidden',
                 display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
+                flexDirection: 'column',
+                boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5)',
+                flexShrink: 0,
               }}
             >
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
-                  Bình luận ({comments.length})
-                </h3>
-                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>{activeVideo.title}</div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveVideo(null)}
-                style={{ background: '#f1f5f9', border: 'none', borderRadius: 8, width: 32, height: 32, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              <div
+                style={{
+                  padding: '1rem 1.2rem',
+                  borderBottom: '1px solid #e2e8f0',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                }}
               >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div style={{ flex: 1, overflowY: 'auto', padding: '1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-              {commentsLoading ? (
-                <p style={{ color: '#64748b', textAlign: 'center' }}>Đang tải bình luận...</p>
-              ) : comments.length === 0 ? (
-                <p style={{ color: '#94a3b8', textAlign: 'center', paddingTop: '2rem' }}>
-                  Chưa có bình luận nào. Hãy là người đầu tiên bình luận nhé!
-                </p>
-              ) : (
-                comments.map((c) => (
+                <div style={{ minWidth: 0 }}>
+                  <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 800, color: '#0f172a' }}>
+                    Bình luận ({comments.length})
+                  </h3>
                   <div
-                    key={c.id}
                     style={{
-                      background: '#f8fafc',
-                      border: '1px solid #f1f5f9',
-                      borderRadius: 10,
-                      padding: '0.75rem 0.9rem',
+                      fontSize: '0.78rem',
+                      color: '#64748b',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
                     }}
                   >
-                    <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#0f172a', marginBottom: 3 }}>
-                      {c.author_name}
-                    </div>
-                    <div style={{ fontSize: '0.88rem', color: '#334155', lineHeight: 1.45 }}>
-                      {c.content}
-                    </div>
+                    {activeVideo.title}
                   </div>
-                ))
-              )}
-            </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveVideo(null)}
+                  style={{
+                    background: '#f1f5f9',
+                    border: 'none',
+                    borderRadius: 8,
+                    width: 32,
+                    height: 32,
+                    flexShrink: 0,
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
 
-            <form
-              onSubmit={handleAddComment}
-              style={{
-                padding: '0.9rem 1rem',
-                borderTop: '1px solid #e2e8f0',
-                display: 'flex',
-                gap: '0.5rem',
-                background: '#ffffff',
-              }}
-            >
-              <input
-                type="text"
-                className="input-field"
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                placeholder={isAuthenticated ? 'Viết bình luận...' : 'Đăng nhập để bình luận...'}
-                style={{ flex: 1 }}
-              />
-              <Button type="submit" variant="primary" icon={Send} loading={commentSending}>
-                Gửi
-              </Button>
-            </form>
-          </div>
+              <div style={{ flex: 1, overflowY: 'auto', padding: '1rem 1.2rem', display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                {commentsLoading ? (
+                  <p style={{ color: '#64748b', textAlign: 'center' }}>Đang tải bình luận...</p>
+                ) : comments.length === 0 ? (
+                  <p style={{ color: '#94a3b8', textAlign: 'center', paddingTop: '2rem' }}>
+                    Chưa có bình luận nào. Hãy là người đầu tiên bình luận nhé!
+                  </p>
+                ) : (
+                  comments.map((c) => (
+                    <div
+                      key={c.id}
+                      style={{
+                        background: '#f8fafc',
+                        border: '1px solid #f1f5f9',
+                        borderRadius: 10,
+                        padding: '0.75rem 0.9rem',
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#0f172a', marginBottom: 3 }}>
+                        {c.author_name}
+                      </div>
+                      <div style={{ fontSize: '0.88rem', color: '#334155', lineHeight: 1.45 }}>
+                        {c.content}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <form
+                onSubmit={handleAddComment}
+                style={{
+                  padding: '0.9rem 1rem',
+                  borderTop: '1px solid #e2e8f0',
+                  display: 'flex',
+                  gap: '0.5rem',
+                  background: '#ffffff',
+                }}
+              >
+                <input
+                  type="text"
+                  className="input-field"
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder={isAuthenticated ? 'Viết bình luận...' : 'Đăng nhập để bình luận...'}
+                  style={{ flex: 1 }}
+                />
+                <Button type="submit" variant="primary" icon={Send} loading={commentSending}>
+                  Gửi
+                </Button>
+              </form>
+            </div>
+          )}
         </div>
       )}
     </div>

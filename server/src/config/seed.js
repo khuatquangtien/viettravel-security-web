@@ -1,5 +1,6 @@
 const { exec, run, db } = require('./db');
 const bcrypt = require('bcryptjs');
+const rentalSchema = require('./rental.schema');
 
 const initDatabase = async () => {
   console.log('--- Initializing Database Tables with Travel & Transport Dataset ---');
@@ -13,6 +14,8 @@ const initDatabase = async () => {
     DROP TABLE IF EXISTS hotel_bookings;
     DROP TABLE IF EXISTS hotel_rooms;
     DROP TABLE IF EXISTS hotels;
+    DROP TABLE IF EXISTS rental_bookings;
+    DROP TABLE IF EXISTS rental_vehicles;
     DROP TABLE IF EXISTS transport_bookings;
     DROP TABLE IF EXISTS transports;
     DROP TABLE IF EXISTS reviews;
@@ -230,6 +233,7 @@ const initDatabase = async () => {
     );
   `);
 
+  await exec(rentalSchema);
   console.log('Tables created successfully.');
 
   // Initialize security mode default to 'vulnerable'
@@ -677,6 +681,56 @@ const initDatabase = async () => {
     );
   }
   console.log(`Inserted ${videoComments.length} video comments.`);
+
+  // 10. NEW: Xe đạp / xe máy cho thuê + đơn thuê mẫu (ngày tính tương đối so với hôm nay)
+  const IMG = 'https://images.unsplash.com/';
+  const rentalVehicles = [
+    ['BICYCLE',   'Xe đạp địa hình Giant',     'Đà Lạt',    80000,  10, 'Xe đạp địa hình 21 tốc độ, phù hợp đường đồi, kèm mũ bảo hiểm và khóa.', IMG + 'photo-1485965120184-e220f721d03e?w=800&auto=format&fit=crop'],
+    ['BICYCLE',   'Xe đạp thành phố Hội An',   'Đà Nẵng',   50000,  15, 'Xe đạp dạo phố cổ Hội An và làng rau Trà Quế, có giỏ trước.',            IMG + 'photo-1507035895480-2b3156c31fc8?w=800&auto=format&fit=crop'],
+    ['TANDEM',    'Xe đạp đôi ven hồ',         'Hà Nội',    150000, 4,  'Xe đạp đôi cho hai người, đạp quanh Hồ Tây và Hồ Gươm.',                IMG + 'photo-1571068316344-75bc76f77890?w=800&auto=format&fit=crop'],
+    ['SCOOTER',   'Xe ga Honda Vision',        'Đà Nẵng',   150000, 12, 'Xe ga số tự động, tiết kiệm xăng, kèm 2 mũ bảo hiểm.',                   IMG + 'photo-1558981403-c5f9899a28bc?w=800&auto=format&fit=crop'],
+    ['SCOOTER',   'Xe ga Yamaha Janus',        'Nha Trang', 130000, 10, 'Xe ga nhỏ gọn, phù hợp chạy dọc biển Trần Phú.',                          IMG + 'photo-1558981403-c5f9899a28bc?w=800&auto=format&fit=crop'],
+    ['MOTORBIKE', 'Xe số Honda Wave Alpha',    'Hà Giang',  120000, 15, 'Xe số bền bỉ, phù hợp cung đường đèo Mã Pí Lèng.',                      IMG + 'photo-1558981806-ec527fa84c39?w=800&auto=format&fit=crop'],
+    ['MOTORBIKE', 'Xe côn tay Honda Winner X', 'Hà Giang',  300000, 6,  'Xe côn tay 150cc dành cho người có kinh nghiệm chạy đèo.',               IMG + 'photo-1558981806-ec527fa84c39?w=800&auto=format&fit=crop'],
+    ['MOTORBIKE', 'Xe số Honda Future',        'Phú Quốc',  140000, 10, 'Xe số khám phá đảo, kèm bản đồ các bãi biển.',                           IMG + 'photo-1558981403-c5f9899a28bc?w=800&auto=format&fit=crop']
+  ];
+  for (const v of rentalVehicles) {
+    await run(
+      `INSERT INTO rental_vehicles (type, name, location, price_per_day, quantity, description, image_url)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      v
+    );
+  }
+
+  const ymd = (offsetDays) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  };
+  // [user, xe, số lượng, ngày nhận (so với hôm nay), số ngày, trạng thái, ghi chú]
+  const rentalBookings = [
+    [2, 1, 2, -30, 3, 'COMPLETED', null],
+    [3, 2, 1, -20, 2, 'COMPLETED', null],
+    [4, 4, 1, -12, 4, 'COMPLETED', 'Nhận xe tại cửa hàng'],
+    [5, 6, 2, -9, 3, 'CANCELLED', null],
+    [6, 3, 1, -3, 2, 'COMPLETED', null],
+    [7, 7, 1, 2, 5, 'CONFIRMED', 'Có bằng lái A2'],
+    [8, 5, 2, 5, 3, 'CONFIRMED', null],
+    [9, 8, 2, 7, 4, 'PENDING', null],
+    [10, 1, 3, 10, 2, 'PENDING', 'Nhóm bạn 3 người'],
+    [2, 6, 2, 14, 3, 'CONFIRMED', null],
+    [11, 4, 1, 21, 2, 'PENDING', null],
+    [12, 2, 2, 30, 3, 'CONFIRMED', null]
+  ];
+  for (const [userId, vehicleId, qty, startOffset, days, status, note] of rentalBookings) {
+    await run(
+      `INSERT INTO rental_bookings (user_id, vehicle_id, quantity, start_date, end_date, total_days, total_amount, status, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, vehicleId, qty, ymd(startOffset), ymd(startOffset + days - 1), days,
+       rentalVehicles[vehicleId - 1][3] * qty * days, status, note]
+    );
+  }
+  console.log(`Inserted ${rentalVehicles.length} rental vehicles and ${rentalBookings.length} rental bookings.`);
 
   console.log('--- Database seeding completed successfully! ---');
   db.close();
