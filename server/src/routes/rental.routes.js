@@ -17,6 +17,7 @@ router.get('/admin/vehicles', requireAdmin, h('adminVehicles'));
 router.post('/admin/vehicles', requireAdmin, h('adminCreateVehicle'));
 router.put('/admin/vehicles/:id', requireAdmin, h('adminUpdateVehicle'));
 router.delete('/admin/vehicles/:id', requireAdmin, h('adminDeactivateVehicle'));
+router.get('/admin/providers', requireAdmin, h('adminProviders'));
 router.get('/admin/bookings', requireAdmin, h('adminBookings'));
 router.patch('/admin/bookings/:id/status', requireAdmin, h('adminUpdateBookingStatus'));
 

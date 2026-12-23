@@ -15,6 +15,7 @@ const Navbar = () => {
     { to: '/transports', label: 'Vé Máy Bay & Xe', icon: Plane },
     { to: '/rentals', label: 'Thuê Xe', icon: Bike },
     { to: '/bookings', label: 'Vé & Hóa Đơn', icon: Ticket },
+    ...(user?.role === 'provider' ? [{ to: '/provider', label: 'Kênh nhà cung cấp', icon: Briefcase }] : []),
     ...(isAdmin ? [{ to: '/admin', label: 'Trang Quản Trị', icon: Briefcase }] : []),
   ];
 

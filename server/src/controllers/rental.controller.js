@@ -69,6 +69,10 @@ class RentalController {
     } catch (err) { next(err); }
   }
 
+  async adminProviders(req, res, next) {
+    try { return ApiResponse.success(res, await rentalService.adminListProviders()); } catch (err) { next(err); }
+  }
+
   async adminBookings(req, res, next) {
     try { return ApiResponse.success(res, await rentalService.adminListBookings()); } catch (err) { next(err); }
   }

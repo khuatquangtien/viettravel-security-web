@@ -15,7 +15,10 @@ import AdminToursPage from '../features/admin/AdminToursPage';
 import AdminSystemToolsPage from '../features/admin/AdminSystemToolsPage';
 import AdminSecurityPage from '../features/admin/AdminSecurityPage';
 import AdminAnalyticsPage from '../features/admin/AdminAnalyticsPage';
+import AdminProvidersPage from '../features/admin/AdminProvidersPage';
+import ProviderDashboardPage from '../features/provider/ProviderDashboardPage';
 import ProtectedRoute from './ProtectedRoute';
+import ProviderRoute from './ProviderRoute';
 import AdminRoute from './AdminRoute';
 
 const AppRoutes = () => {
@@ -52,8 +55,14 @@ const AppRoutes = () => {
         <Route path="analytics" element={<AdminAnalyticsPage />} />
         <Route path="tours" element={<AdminToursPage />} />
         <Route path="rentals" element={<AdminRentalsPage />} />
+        <Route path="providers" element={<AdminProvidersPage />} />
         <Route path="system" element={<AdminSystemToolsPage />} />
         <Route path="security" element={<AdminSecurityPage />} />
+      </Route>
+
+      {/* ===== Kênh nhà cung cấp cho thuê xe ===== */}
+      <Route element={<MainLayout />}>
+        <Route path="/provider" element={<ProviderRoute><ProviderDashboardPage /></ProviderRoute>} />
       </Route>
 
       {/* Old lab URL now lives in the admin area */}

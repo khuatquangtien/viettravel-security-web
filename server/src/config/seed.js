@@ -9,6 +9,7 @@ const initDatabase = async () => {
   await exec(`
     DROP TABLE IF EXISTS rental_bookings;
     DROP TABLE IF EXISTS rental_vehicles;
+    DROP TABLE IF EXISTS providers;
     DROP TABLE IF EXISTS transport_bookings;
     DROP TABLE IF EXISTS transports;
     DROP TABLE IF EXISTS reviews;
@@ -88,6 +89,7 @@ const initDatabase = async () => {
       available_seats INTEGER NOT NULL DEFAULT 40,
       cabin_class TEXT DEFAULT 'Phổ thông', -- Phổ thông / Thương gia / Giường nằm / VIP
       image_url TEXT,
+      tour_id INTEGER, -- phương tiện đi tới điểm đến của tour nào (NULL = không gắn tour)
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -144,6 +146,31 @@ const initDatabase = async () => {
     );
   }
   console.log(`Inserted ${users.length} users.`);
+
+  // 1b. Nhà cung cấp cho thuê xe (role provider) + hồ sơ đơn vị. Mật khẩu mẫu: provider123
+  const providerHash = await bcrypt.hash('provider123', 10);
+  const providerAccounts = [
+    // [tài khoản, người đại diện, tên đơn vị, địa chỉ, điện thoại, trạng thái hồ sơ, giới thiệu]
+    ['nhacungcap_trungbo', 'Nguyễn Văn Trung', 'Cho thuê xe Miền Trung', '25 Nguyễn Văn Linh, Đà Nẵng', '0911000001', 'approved', 'Xe đạp, xe máy tại Đà Nẵng, Huế, Quy Nhơn và Nha Trang.'],
+    ['nhacungcap_bacbo', 'Trần Thị Bắc', 'Cho thuê xe Miền Bắc', '10 Phố Huế, Hà Nội', '0911000002', 'approved', 'Xe đạp, xe máy tại Hà Nội, Hạ Long, Sa Pa, Ninh Bình và Hà Giang.'],
+    ['nhacungcap_namdao', 'Lê Văn Nam', 'Cho thuê xe Nam Bộ & Đảo', '8 Trần Phú, Đà Lạt', '0911000003', 'approved', 'Xe đạp, xe máy tại Đà Lạt, Phú Quốc, Côn Đảo và Cần Thơ.'],
+    ['nhacungcap_moi', 'Phạm Văn Mới', 'Cho thuê xe Hoàng Gia', '99 Lê Lợi, Huế', '0911000004', 'pending', 'Hồ sơ mới đăng ký, đang chờ Admin xét duyệt.']
+  ];
+  const providerIdByUsername = {};
+  for (const [username, fullName, business, address, phone, status, desc] of providerAccounts) {
+    const u = await run(
+      `INSERT INTO users (username, password_hash, password_plain, full_name, role, passport_number, phone)
+       VALUES (?, ?, ?, ?, 'provider', NULL, ?)`,
+      [username, providerHash, 'provider123', fullName, phone]
+    );
+    const p = await run(
+      `INSERT INTO providers (user_id, business_name, business_address, business_phone, description, status, reviewed_by, reviewed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ${status === 'approved' ? 'CURRENT_TIMESTAMP' : 'NULL'})`,
+      [u.lastID, business, address, phone, desc, status, status === 'approved' ? 1 : null]
+    );
+    providerIdByUsername[username] = p.lastID;
+  }
+  console.log(`Inserted ${providerAccounts.length} providers (3 approved, 1 pending).`);
 
   // 2. Insert Tours
   const tours = [
@@ -266,7 +293,19 @@ const initDatabase = async () => {
     ['COACH', 'Phương Trang FUTA Bus', 'PT-VIP24', 'TP. Hồ Chí Minh (Bến xe Miền Đông)', 'Đà Lạt (Bến xe Đà Lạt)', '23:00', '05:30 (+1)', '6h 30m', 420000, 22, 'Phòng nằm VIP 24 chỗ', 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800&auto=format&fit=crop'],
     ['COACH', 'Sao Việt Limousine', 'SV-SAP01', 'Hà Nội (Văn phòng Mỹ Đình)', 'Sa Pa (Bến xe Sa Pa)', '06:30', '12:00', '5h 30m', 450000, 18, 'Cung điện di động VIP', 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?w=800&auto=format&fit=crop'],
     ['COACH', 'Tràng An Limousine', 'TA-NB09', 'Hà Nội (Rạp xiếc Trung Ương)', 'Ninh Bình (Bến thuyền Tràng An)', '08:00', '09:30', '1h 30m', 250000, 9, 'Ghế thương gia 9 chỗ', 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800&auto=format&fit=crop'],
-    ['COACH', 'Cúc Tùng Limousine', 'CT-NT11', 'TP. Hồ Chí Minh (Quận 1)', 'Nha Trang (Đường 23/10)', '21:30', '05:30 (+1)', '8h 00m', 490000, 21, 'Cabin riêng tư Massage', 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?w=800&auto=format&fit=crop']
+    ['COACH', 'Cúc Tùng Limousine', 'CT-NT11', 'TP. Hồ Chí Minh (Quận 1)', 'Nha Trang (Đường 23/10)', '21:30', '05:30 (+1)', '8h 00m', 490000, 21, 'Cabin riêng tư Massage', 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?w=800&auto=format&fit=crop'],
+
+    // Bổ sung để mọi điểm đến của tour đều có phương tiện di chuyển (id 15 trở đi)
+    ['COACH', 'Hạ Long Express Limousine', 'HL-LX08', 'Hà Nội (Bến xe Mỹ Đình)', 'Hạ Long (Bến xe Bãi Cháy)', '07:00', '10:30', '3h 30m', 280000, 20, 'Limousine 22 chỗ', 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800&auto=format&fit=crop'],
+    ['FLIGHT', 'Vietnam Airlines', 'VN-1357', 'TP. Hồ Chí Minh (SGN)', 'Quy Nhơn (UIH)', '10:10', '11:30', '1h 20m', 1550000, 40, 'Phổ thông', 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&auto=format&fit=crop'],
+    ['TRAIN', 'Đường Sắt Việt Nam', 'SE-7', 'Hà Nội (Ga Hà Nội)', 'Quy Nhơn (Ga Diêu Trì)', '19:00', '13:30 (+1)', '18h 30m', 1050000, 26, 'Giường nằm điều hòa', 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=800&auto=format&fit=crop'],
+    ['COACH', 'Hà Giang Limousine', 'HG-LM12', 'Hà Nội (Bến xe Mỹ Đình)', 'Hà Giang (Bến xe Hà Giang)', '06:00', '12:30', '6h 30m', 350000, 18, 'Limousine cabin', 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800&auto=format&fit=crop'],
+    ['FLIGHT', 'Vietjet Air', 'VJ-1330', 'TP. Hồ Chí Minh (SGN)', 'Côn Đảo (VCS)', '08:00', '09:00', '1h 00m', 1950000, 30, 'Phổ thông', 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&auto=format&fit=crop'],
+    ['COACH', 'Cần Thơ Limousine', 'CT-LM05', 'TP. Hồ Chí Minh (Bến xe Miền Tây)', 'Cần Thơ (Bến xe Cần Thơ)', '06:30', '10:30', '4h 00m', 210000, 24, 'Ghế ngả 24 chỗ', 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=800&auto=format&fit=crop'],
+    ['FLIGHT', 'Vietnam Airlines', 'VN-1220', 'Hà Nội (HAN)', 'Cần Thơ (VCA)', '09:00', '11:10', '2h 10m', 2100000, 36, 'Phổ thông', 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&auto=format&fit=crop'],
+    ['FLIGHT', 'Vietjet Air', 'VJ-348', 'Hà Nội (HAN)', 'Huế (HUI)', '13:15', '14:35', '1h 20m', 1350000, 44, 'Phổ thông', 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&auto=format&fit=crop'],
+    ['TRAIN', 'Đường Sắt Việt Nam', 'SP-1', 'Hà Nội (Ga Hà Nội)', 'Sa Pa (Ga Lào Cai)', '21:35', '05:30 (+1)', '7h 55m', 720000, 30, 'Giường nằm VIP', 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=800&auto=format&fit=crop'],
+    ['TRAIN', 'Đường Sắt Việt Nam', 'SE-9', 'Hà Nội (Ga Hà Nội)', 'Ninh Bình (Ga Ninh Bình)', '07:00', '09:00', '2h 00m', 180000, 40, 'Ghế mềm điều hòa', 'https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=800&auto=format&fit=crop']
   ];
 
   for (const tr of transports) {
@@ -276,6 +315,9 @@ const initDatabase = async () => {
       tr
     );
   }
+  // Gắn mỗi chuyến với tour có điểm đến trùng tên thành phố (VD: 'Đà Lạt (DLI)' -> tour Đà Lạt)
+  await run(`UPDATE transports SET tour_id = (
+    SELECT t.id FROM tours t WHERE transports.destination LIKE t.destination || '%' ORDER BY t.id LIMIT 1)`);
   console.log(`Inserted ${transports.length} transport schedules (Flights, Trains, Coaches).`);
 
   // 6. NEW: Insert Transport Bookings (For nguyenvana, tranthib, and others)
@@ -302,22 +344,49 @@ const initDatabase = async () => {
   console.log(`Inserted ${transportBookings.length} transport bookings.`);
 
   // 7. NEW: Xe đạp / xe máy cho thuê + đơn thuê mẫu (ngày tính tương đối so với hôm nay)
+  // Xe máy: chỉ cho thuê MỘT loại là Honda Wave Alpha (xe số) ở mọi điểm đến của tour.
   const IMG = 'https://images.unsplash.com/';
-  const rentalVehicles = [
-    ['BICYCLE',   'Xe đạp địa hình Giant',     'Đà Lạt',    80000,  10, 'Xe đạp địa hình 21 tốc độ, phù hợp đường đồi, kèm mũ bảo hiểm và khóa.', IMG + 'photo-1485965120184-e220f721d03e?w=800&auto=format&fit=crop'],
-    ['BICYCLE',   'Xe đạp thành phố Hội An',   'Đà Nẵng',   50000,  15, 'Xe đạp dạo phố cổ Hội An và làng rau Trà Quế, có giỏ trước.',            IMG + 'photo-1507035895480-2b3156c31fc8?w=800&auto=format&fit=crop'],
-    ['TANDEM',    'Xe đạp đôi ven hồ',         'Hà Nội',    150000, 4,  'Xe đạp đôi cho hai người, đạp quanh Hồ Tây và Hồ Gươm.',                IMG + 'photo-1571068316344-75bc76f77890?w=800&auto=format&fit=crop'],
-    ['SCOOTER',   'Xe ga Honda Vision',        'Đà Nẵng',   150000, 12, 'Xe ga số tự động, tiết kiệm xăng, kèm 2 mũ bảo hiểm.',                   IMG + 'photo-1558981403-c5f9899a28bc?w=800&auto=format&fit=crop'],
-    ['SCOOTER',   'Xe ga Yamaha Janus',        'Nha Trang', 130000, 10, 'Xe ga nhỏ gọn, phù hợp chạy dọc biển Trần Phú.',                          IMG + 'photo-1558981403-c5f9899a28bc?w=800&auto=format&fit=crop'],
-    ['MOTORBIKE', 'Xe số Honda Wave Alpha',    'Hà Giang',  120000, 15, 'Xe số bền bỉ, phù hợp cung đường đèo Mã Pí Lèng.',                      IMG + 'photo-1558981806-ec527fa84c39?w=800&auto=format&fit=crop'],
-    ['MOTORBIKE', 'Xe côn tay Honda Winner X', 'Hà Giang',  300000, 6,  'Xe côn tay 150cc dành cho người có kinh nghiệm chạy đèo.',               IMG + 'photo-1558981806-ec527fa84c39?w=800&auto=format&fit=crop'],
-    ['MOTORBIKE', 'Xe số Honda Future',        'Phú Quốc',  140000, 10, 'Xe số khám phá đảo, kèm bản đồ các bãi biển.',                           IMG + 'photo-1558981403-c5f9899a28bc?w=800&auto=format&fit=crop']
+  const WAVE = 'Xe số Honda Wave Alpha';
+  const wavePlaces = [
+    // [điểm đến, giá/ngày, gợi ý sử dụng]
+    ['Đà Lạt', 130000, 'đi đồi thông, hồ Tuyền Lâm và đường hoa'],
+    ['Hạ Long', 120000, 'dạo bờ vịnh Bãi Cháy và các điểm ngắm vịnh'],
+    ['Phú Quốc', 140000, 'khám phá đảo, bãi Sao và Hòn Thơm'],
+    ['Đà Nẵng', 120000, 'đi Sơn Trà, biển Mỹ Khê và phố cổ Hội An'],
+    ['Côn Đảo', 150000, 'dạo quanh đảo, nghĩa trang Hàng Dương và bãi Đầm Trầu'],
+    ['Sa Pa', 130000, 'đi bản Cát Cát, Tả Van và các cung đường núi'],
+    ['Huế', 110000, 'đi Đại Nội, lăng tẩm và chùa Thiên Mụ'],
+    ['Nha Trang', 120000, 'chạy dọc biển Trần Phú và các đảo, bãi tắm'],
+    ['Quy Nhơn', 120000, 'đi Eo Gió, Kỳ Co và bán đảo Phương Mai'],
+    ['Ninh Bình', 110000, 'đi Tràng An, Hang Múa và chùa Bái Đính'],
+    ['Hà Giang', 120000, 'vượt đèo Mã Pí Lèng và các cung đường Đồng Văn'],
+    ['Cần Thơ', 110000, 'đi chợ nổi Cái Răng, vườn trái cây và bến Ninh Kiều'],
   ];
+  const rentalVehicles = [
+    ['BICYCLE', 'Xe đạp địa hình Giant',     'Đà Lạt',    80000,  10, 'Xe đạp địa hình 21 tốc độ, phù hợp đường đồi, kèm mũ bảo hiểm và khóa.', IMG + 'photo-1485965120184-e220f721d03e?w=800&auto=format&fit=crop'],
+    ['BICYCLE', 'Xe đạp thành phố Hội An',   'Đà Nẵng',   50000,  15, 'Xe đạp dạo phố cổ Hội An và làng rau Trà Quế, có giỏ trước.',            IMG + 'photo-1507035895480-2b3156c31fc8?w=800&auto=format&fit=crop'],
+    ['TANDEM',  'Xe đạp đôi ven hồ',         'Hà Nội',    150000, 4,  'Xe đạp đôi cho hai người, đạp quanh Hồ Tây và Hồ Gươm.',                IMG + 'photo-1571068316344-75bc76f77890?w=800&auto=format&fit=crop'],
+    // Honda Wave Alpha ở mọi điểm đến (ảnh gắn theo tên file xe-so-honda-wave-alpha trong client/public/images/vehicles)
+    ...wavePlaces.map(([place, price, use]) => [
+      'MOTORBIKE', WAVE, place, price, 12,
+      `Xe số Honda Wave Alpha bền bỉ, tiết kiệm xăng, ${use}. Kèm mũ bảo hiểm.`, null
+    ]),
+    ['BICYCLE', 'Xe đạp dạo phố cổ Huế',     'Huế',       60000,  10, 'Xe đạp thong thả quanh Đại Nội và bờ sông Hương.',                       IMG + 'photo-1507035895480-2b3156c31fc8?w=800&auto=format&fit=crop'],
+    ['BICYCLE', 'Xe đạp quanh Tràng An',     'Ninh Bình', 60000,  12, 'Xe đạp đi Tam Cốc, Bích Động giữa cánh đồng lúa.',                       IMG + 'photo-1485965120184-e220f721d03e?w=800&auto=format&fit=crop'],
+    ['BICYCLE', 'Xe đạp dạo biển Bãi Cháy',  'Hạ Long',   70000,  10, 'Xe đạp dạo bờ vịnh và công viên Sun World.',                             IMG + 'photo-1507035895480-2b3156c31fc8?w=800&auto=format&fit=crop'],
+    ['BICYCLE', 'Xe đạp miệt vườn',          'Cần Thơ',   50000,  12, 'Xe đạp đi vườn trái cây và ghé chợ nổi Cái Răng.',                      IMG + 'photo-1571068316344-75bc76f77890?w=800&auto=format&fit=crop']
+  ];
+  // Mỗi điểm đến thuộc một nhà cung cấp
+  const providerOfPlace = {
+    'Đà Nẵng': 'nhacungcap_trungbo', 'Huế': 'nhacungcap_trungbo', 'Quy Nhơn': 'nhacungcap_trungbo', 'Nha Trang': 'nhacungcap_trungbo',
+    'Hà Nội': 'nhacungcap_bacbo', 'Hạ Long': 'nhacungcap_bacbo', 'Sa Pa': 'nhacungcap_bacbo', 'Ninh Bình': 'nhacungcap_bacbo', 'Hà Giang': 'nhacungcap_bacbo',
+    'Đà Lạt': 'nhacungcap_namdao', 'Phú Quốc': 'nhacungcap_namdao', 'Côn Đảo': 'nhacungcap_namdao', 'Cần Thơ': 'nhacungcap_namdao'
+  };
   for (const v of rentalVehicles) {
     await run(
-      `INSERT INTO rental_vehicles (type, name, location, price_per_day, quantity, description, image_url)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      v
+      `INSERT INTO rental_vehicles (type, name, location, price_per_day, quantity, description, image_url, provider_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [...v, providerIdByUsername[providerOfPlace[v[2]]] || null]
     );
   }
 
@@ -326,27 +395,31 @@ const initDatabase = async () => {
     d.setDate(d.getDate() + offsetDays);
     return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   };
-  // [user, xe, số lượng, ngày nhận (so với hôm nay), số ngày, trạng thái, ghi chú]
+  // [user, tên xe, điểm nhận xe, số lượng, ngày nhận (so với hôm nay), số ngày, trạng thái, ghi chú, tour đi kèm (null = thuê lẻ)]
   const rentalBookings = [
-    [2, 1, 2, -30, 3, 'COMPLETED', null],
-    [3, 2, 1, -20, 2, 'COMPLETED', null],
-    [4, 4, 1, -12, 4, 'COMPLETED', 'Nhận xe tại cửa hàng'],
-    [5, 6, 2, -9, 3, 'CANCELLED', null],
-    [6, 3, 1, -3, 2, 'COMPLETED', null],
-    [7, 7, 1, 2, 5, 'CONFIRMED', 'Có bằng lái A2'],
-    [8, 5, 2, 5, 3, 'CONFIRMED', null],
-    [9, 8, 2, 7, 4, 'PENDING', null],
-    [10, 1, 3, 10, 2, 'PENDING', 'Nhóm bạn 3 người'],
-    [2, 6, 2, 14, 3, 'CONFIRMED', null],
-    [11, 4, 1, 21, 2, 'PENDING', null],
-    [12, 2, 2, 30, 3, 'CONFIRMED', null]
+    [2, 'Xe đạp địa hình Giant', 'Đà Lạt', 2, -30, 3, 'COMPLETED', null, 1],
+    [3, 'Xe đạp thành phố Hội An', 'Đà Nẵng', 1, -20, 2, 'COMPLETED', null, 4],
+    [4, WAVE, 'Đà Nẵng', 1, -12, 4, 'COMPLETED', 'Nhận xe tại cửa hàng', null],
+    [5, WAVE, 'Hà Giang', 2, -9, 3, 'CANCELLED', null, null],
+    [6, 'Xe đạp đôi ven hồ', 'Hà Nội', 1, -3, 2, 'COMPLETED', null, null],
+    [7, WAVE, 'Hà Giang', 1, 2, 5, 'CONFIRMED', 'Có bằng lái A1', 11],
+    [8, WAVE, 'Nha Trang', 2, 5, 3, 'CONFIRMED', null, 8],
+    [9, WAVE, 'Phú Quốc', 2, 7, 4, 'PENDING', null, 3],
+    [10, 'Xe đạp địa hình Giant', 'Đà Lạt', 3, 10, 2, 'PENDING', 'Nhóm bạn 3 người', null],
+    [2, WAVE, 'Hà Giang', 2, 14, 3, 'CONFIRMED', null, null],
+    [11, WAVE, 'Đà Nẵng', 1, 21, 2, 'PENDING', null, null],
+    [12, 'Xe đạp thành phố Hội An', 'Đà Nẵng', 2, 30, 3, 'CONFIRMED', null, null],
+    [13, 'Xe đạp dạo phố cổ Huế', 'Huế', 2, 4, 2, 'CONFIRMED', null, 7],
+    [3, WAVE, 'Quy Nhơn', 1, 9, 3, 'PENDING', null, 9]
   ];
-  for (const [userId, vehicleId, qty, startOffset, days, status, note] of rentalBookings) {
+  for (const [userId, name, place, qty, startOffset, days, status, note, tourId] of rentalBookings) {
+    const index = rentalVehicles.findIndex((v) => v[1] === name && v[2] === place);
+    if (index < 0) throw new Error(`Không tìm thấy xe "${name}" tại ${place} khi tạo đơn thuê mẫu`);
     await run(
-      `INSERT INTO rental_bookings (user_id, vehicle_id, quantity, start_date, end_date, total_days, total_amount, status, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [userId, vehicleId, qty, ymd(startOffset), ymd(startOffset + days - 1), days,
-       rentalVehicles[vehicleId - 1][3] * qty * days, status, note]
+      `INSERT INTO rental_bookings (user_id, vehicle_id, tour_id, quantity, start_date, end_date, total_days, total_amount, status, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, index + 1, tourId, qty, ymd(startOffset), ymd(startOffset + days - 1), days,
+       rentalVehicles[index][3] * qty * days, status, note]
     );
   }
   console.log(`Inserted ${rentalVehicles.length} rental vehicles and ${rentalBookings.length} rental bookings.`);

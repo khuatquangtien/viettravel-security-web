@@ -9,6 +9,8 @@ import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import QrPaymentModal from '../bookings/QrPaymentModal';
+import TourRentalAddon from '../rentals/TourRentalAddon';
+import TourTransportAddon from '../transports/TourTransportAddon';
 import { formatCurrency } from '../../utils/formatters';
 
 const TourDetailPage = () => {
@@ -137,6 +139,12 @@ const TourDetailPage = () => {
             <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.5rem' }}>Chi Tiết Chương Trình</h3>
             <p style={{ color: '#334155', lineHeight: 1.65 }}>{tour.description}</p>
           </Card>
+
+          {/* Vé di chuyển đến điểm đến của tour */}
+          <TourTransportAddon tour={tour} />
+
+          {/* Thuê xe tại điểm đến của tour */}
+          <TourRentalAddon tour={tour} />
 
           {/* Customer reviews */}
           <Card padding="1.5rem">

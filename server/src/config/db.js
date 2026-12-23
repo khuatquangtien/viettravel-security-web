@@ -1,7 +1,7 @@
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
-const rentalSchema = require('./rental.schema');
+const { setupRentalTables } = require('./rental.migrate');
 
 const dbDir = path.resolve(__dirname, '../../database');
 if (!fs.existsSync(dbDir)) {
@@ -24,10 +24,8 @@ const db = new sqlite3.Database(dbPath, (err) => {
     extraCols.forEach((sql) => {
       db.run(sql, () => {}); // Ignore error if column already exists or table not seeded yet
     });
-    // Bảng thuê xe đạp / xe máy (CREATE ... IF NOT EXISTS nên chạy lại nhiều lần vẫn an toàn)
-    db.exec(rentalSchema, (e) => {
-      if (e) console.error('Không tạo được bảng thuê xe:', e.message);
-    });
+    // Bảng thuê xe đạp / xe máy và nhà cung cấp (tự tạo / nâng cấp nếu thiếu)
+    setupRentalTables(db);
   }
 });
 
