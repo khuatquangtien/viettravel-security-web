@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bike, RefreshCw, MapPin, CalendarDays, XCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { rentalService } from './rentalService';
-import { VEHICLE_TYPES, STATUS_META, formatDay, ymdFromToday, countDays } from './rentalConstants';
+import { VEHICLE_TYPES, VEHICLE_GROUPS, STATUS_META, formatDay, ymdFromToday, countDays } from './rentalConstants';
 import { formatCurrency } from '../../utils/formatters';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
@@ -22,7 +22,7 @@ const RentalListPage = () => {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState(null); // { ok: boolean, text: string }
 
-  const [type, setType] = useState('ALL');
+  const [group, setGroup] = useState('ALL'); // ALL | BIKE (xe đạp) | MOTO (xe máy)
   const [location, setLocation] = useState('');
   const [startDate, setStartDate] = useState(ymdFromToday(1));
   const [endDate, setEndDate] = useState(ymdFromToday(2));
@@ -59,7 +59,8 @@ const RentalListPage = () => {
   useEffect(() => { loadMine(); }, [loadMine]);
 
   const locations = [...new Set(vehicles.map((v) => v.location))].sort();
-  const shown = vehicles.filter((v) => (type === 'ALL' || v.type === type) && (!location || v.location === location));
+  const activeGroup = VEHICLE_GROUPS.find((g) => g.key === group);
+  const shown = vehicles.filter((v) => (!activeGroup.types || activeGroup.types.includes(v.type)) && (!location || v.location === location));
 
   const handleRent = async (vehicle) => {
     if (!isAuthenticated) {
@@ -146,16 +147,16 @@ const RentalListPage = () => {
         <>
           <Card padding="1.5rem" style={{ marginBottom: '1.5rem' }}>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.25rem', paddingBottom: '1rem', borderBottom: '1px solid #e2e8f0' }}>
-              {[['ALL', { label: 'Tất cả loại xe', color: '#047857' }], ...Object.entries(VEHICLE_TYPES)].map(([key, cfg]) => (
+              {VEHICLE_GROUPS.map((cfg) => (
                 <button
-                  key={key} type="button" onClick={() => setType(key)}
+                  key={cfg.key} type="button" onClick={() => setGroup(cfg.key)}
                   style={{
                     padding: '7px 14px', borderRadius: '10px', cursor: 'pointer', fontSize: '0.88rem',
-                    border: type === key ? `2px solid ${cfg.color}` : '1px solid #e2e8f0',
-                    background: '#ffffff', color: type === key ? cfg.color : '#64748b', fontWeight: type === key ? 700 : 500,
+                    border: group === cfg.key ? `2px solid ${cfg.color}` : '1px solid #e2e8f0',
+                    background: '#ffffff', color: group === cfg.key ? cfg.color : '#64748b', fontWeight: group === cfg.key ? 700 : 500,
                   }}
                 >
-                  {cfg.label}
+                  {cfg.key === 'ALL' ? 'Tất cả loại xe' : cfg.label}
                 </button>
               ))}
             </div>
@@ -198,14 +199,21 @@ const RentalListPage = () => {
                 const maxQty = datesValid ? Math.max(1, Math.min(10, available)) : 10;
                 return (
                   <Card key={v.id} padding="0" style={{ overflow: 'hidden' }}>
-                    {v.image_url && <img src={v.image_url} alt={v.name} style={{ width: '100%', height: '160px', objectFit: 'cover' }} />}
+                    {v.image_url ? (
+                      <img src={v.image_url} alt={v.name} style={{ width: '100%', height: '160px', objectFit: 'cover' }} />
+                    ) : (
+                      <div style={{ height: '160px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f1f5f9' }}>
+                        <meta.icon size={44} color={meta.color} style={{ opacity: 0.45 }} />
+                      </div>
+                    )}
                     <div style={{ padding: '1rem 1.1rem 1.1rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
                         <Badge variant="info" style={{ color: meta.color }}>{meta.label}</Badge>
                         <span style={{ fontSize: '0.82rem', color: '#64748b' }}><MapPin size={13} style={{ verticalAlign: '-2px' }} /> {v.location}</span>
                       </div>
                       <strong style={{ fontSize: '1.05rem', color: '#0f172a' }}>{v.name}</strong>
-                      <p style={{ fontSize: '0.84rem', color: '#64748b', margin: '0.35rem 0 0.7rem', minHeight: '2.6em' }}>{v.description}</p>
+                      <p style={{ fontSize: '0.84rem', color: '#64748b', margin: '0.35rem 0 0.4rem', minHeight: '2.6em' }}>{v.description}</p>
+                      {v.provider_name && <p style={{ fontSize: '0.78rem', color: '#047857', margin: '0 0 0.6rem' }}>🏪 Cung cấp bởi {v.provider_name}</p>}
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '0.7rem' }}>
                         <span style={{ fontSize: '1.2rem', fontWeight: 800, color: '#047857' }}>{formatCurrency(v.price_per_day)}<small style={{ fontWeight: 500, color: '#64748b' }}> /ngày</small></span>
@@ -262,6 +270,9 @@ const RentalListPage = () => {
                       <div style={{ fontSize: '0.86rem', color: '#64748b' }}>
                         {b.quantity} xe · {b.total_days} ngày · {formatDay(b.start_date)} → {formatDay(b.end_date)} · Nhận tại {b.location}
                       </div>
+                      {b.tour_title && (
+                        <div style={{ fontSize: '0.84rem', color: '#047857', marginTop: '0.2rem' }}>🧳 Đặt kèm tour: {b.tour_title}</div>
+                      )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                       <strong style={{ color: '#047857', fontSize: '1.1rem' }}>{formatCurrency(b.total_amount)}</strong>

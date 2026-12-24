@@ -46,6 +46,11 @@ export const ENDPOINTS = {
     ADMIN_VEHICLE: (id) => `/rentals/admin/vehicles/${id}`,
     ADMIN_BOOKINGS: '/rentals/admin/bookings',
     ADMIN_BOOKING_STATUS: (id) => `/rentals/admin/bookings/${id}/status`,
+    ADMIN_PROVIDERS: '/rentals/admin/providers',
+    PROVIDER_VEHICLES: '/providers/vehicles',
+    PROVIDER_VEHICLE: (id) => `/providers/vehicles/${id}`,
+    PROVIDER_BOOKINGS: '/providers/bookings',
+    PROVIDER_BOOKING_STATUS: (id) => `/providers/bookings/${id}/status`,
   },
   TRANSPORTS: {
     BASE: '/transports',

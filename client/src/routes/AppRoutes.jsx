@@ -22,9 +22,11 @@ import AdminSecurityPage from '../features/admin/AdminSecurityPage';
 import AdminAnalyticsPage from '../features/admin/AdminAnalyticsPage';
 import ProviderTransportsPage from '../features/provider/ProviderTransportsPage';
 import ProviderVideosPage from '../features/provider/ProviderVideosPage';
+import AdminProvidersPage from '../features/admin/AdminProvidersPage';
+import ProviderDashboardPage from '../features/provider/ProviderDashboardPage';
 import ProtectedRoute from './ProtectedRoute';
-import AdminRoute from './AdminRoute';
 import ProviderRoute from './ProviderRoute';
+import AdminRoute from './AdminRoute';
 
 const AppRoutes = () => {
   return (
@@ -71,11 +73,12 @@ const AppRoutes = () => {
         <Route path="tours" element={<AdminToursPage />} />
         <Route path="hotels" element={<AdminHotelsPage />} />
         <Route path="rentals" element={<AdminRentalsPage />} />
+        <Route path="providers" element={<AdminProvidersPage />} />
         <Route path="system" element={<AdminSystemToolsPage />} />
         <Route path="security" element={<AdminSecurityPage />} />
       </Route>
 
-      {/* ===== Provider Portal (Tour, Hotel, Transport Suppliers) ===== */}
+      {/* ===== Provider Portal (Tour, Hotel, Transport, Rental Suppliers) ===== */}
       <Route
         path="/provider"
         element={
@@ -88,6 +91,7 @@ const AppRoutes = () => {
         <Route path="tours" element={<AdminToursPage providerMode />} />
         <Route path="hotels" element={<AdminHotelsPage providerMode />} />
         <Route path="transports" element={<ProviderTransportsPage />} />
+        <Route path="rentals" element={<ProviderDashboardPage />} />
         <Route path="videos" element={<ProviderVideosPage />} />
       </Route>
 

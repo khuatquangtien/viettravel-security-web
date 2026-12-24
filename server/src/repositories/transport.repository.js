@@ -1,7 +1,7 @@
 const { queryAll, queryOne, run } = require('../config/db');
 
 class TransportRepository {
-  async findAll({ type, origin, destination, ownerId } = {}) {
+  async findAll({ type, origin, destination, ownerId, tour_id } = {}) {
     let sql = `SELECT * FROM transports WHERE 1=1`;
     const params = [];
 
@@ -20,6 +20,11 @@ class TransportRepository {
     if (destination) {
       sql += ` AND destination LIKE ?`;
       params.push(`%${destination}%`);
+    }
+
+    if (tour_id) {
+      sql += ` AND tour_id = ?`;
+      params.push(Number(tour_id));
     }
 
     sql += ` ORDER BY type ASC, price ASC`;

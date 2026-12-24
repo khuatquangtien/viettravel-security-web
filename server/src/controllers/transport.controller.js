@@ -4,8 +4,8 @@ const ApiResponse = require('../utils/ApiResponse');
 class TransportController {
   async getTransports(req, res, next) {
     try {
-      const { type, origin, destination } = req.query;
-      const data = await transportService.getTransports({ type, origin, destination });
+      const { type, origin, destination, tour_id } = req.query;
+      const data = await transportService.getTransports({ type, origin, destination, tour_id });
       return ApiResponse.success(res, data, 'Lấy danh sách chuyến đi & phương tiện thành công');
     } catch (err) {
       next(err);

@@ -593,7 +593,10 @@ const VideoFeedPage = () => {
   const scrollFeed = (direction) => {
     const el = feedRef.current;
     if (!el) return;
-    el.scrollBy({ top: direction * (el.clientHeight || 600), behavior: 'smooth' });
+    const itemHeight = el.clientHeight || 600;
+    const currentIndex = Math.round(el.scrollTop / itemHeight);
+    const nextIndex = Math.max(0, Math.min(videos.length - 1, currentIndex + direction));
+    el.scrollTo({ top: nextIndex * itemHeight, behavior: 'smooth' });
   };
 
   return (
@@ -608,67 +611,81 @@ const VideoFeedPage = () => {
         flexDirection: 'column',
       }}
     >
-      {/* Top Floating Controls */}
-      <div
-        style={{
-          position: 'fixed',
-          top: 122,
-          right: 24,
-          zIndex: 40,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '0.5rem',
-          alignItems: 'flex-end',
-        }}
-      >
-        {(isProvider || isAdmin) && (
+      {/* Top-Right Upload Button (Provider / Admin) */}
+      {(isProvider || isAdmin) && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 16,
+            right: 24,
+            zIndex: 40,
+          }}
+        >
           <Link to="/provider/videos" style={{ textDecoration: 'none' }}>
             <Button variant="primary" icon={Plus} style={{ boxShadow: '0 8px 20px rgba(37,99,235,0.4)' }}>
               Đăng Video Ngắn
             </Button>
           </Link>
-        )}
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.5rem' }}>
-          <button
-            type="button"
-            onClick={() => scrollFeed(-1)}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.2)',
-              background: 'rgba(15, 23, 42, 0.75)',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-            title="Video trước"
-          >
-            <ChevronUp size={20} />
-          </button>
-          <button
-            type="button"
-            onClick={() => scrollFeed(1)}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: '50%',
-              border: '1px solid rgba(255,255,255,0.2)',
-              background: 'rgba(15, 23, 42, 0.75)',
-              color: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-            title="Video tiếp theo"
-          >
-            <ChevronDown size={20} />
-          </button>
         </div>
+      )}
+
+      {/* Vertically Centered Up/Down Controls */}
+      <div
+        style={{
+          position: 'absolute',
+          top: '50%',
+          right: 24,
+          transform: 'translateY(-50%)',
+          zIndex: 40,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.5rem',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => scrollFeed(-1)}
+          style={{
+            width: 44,
+            height: 44,
+            padding: 0,
+            borderRadius: '50%',
+            border: '1px solid rgba(255,255,255,0.2)',
+            background: 'rgba(15, 23, 42, 0.75)',
+            color: '#ffffff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            outline: 'none',
+            userSelect: 'none',
+          }}
+          title="Video trước"
+        >
+          <ChevronUp size={20} style={{ pointerEvents: 'none' }} />
+        </button>
+        <button
+          type="button"
+          onClick={() => scrollFeed(1)}
+          style={{
+            width: 44,
+            height: 44,
+            padding: 0,
+            borderRadius: '50%',
+            border: '1px solid rgba(255,255,255,0.2)',
+            background: 'rgba(15, 23, 42, 0.75)',
+            color: '#ffffff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            outline: 'none',
+            userSelect: 'none',
+          }}
+          title="Video tiếp theo"
+        >
+          <ChevronDown size={20} style={{ pointerEvents: 'none' }} />
+        </button>
       </div>
 
       {/* Vertical TikTok Scroll-Snap Feed */}

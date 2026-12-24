@@ -23,7 +23,7 @@ const ProviderRoute = ({ children }) => {
           <ShieldX size={56} color="#ef4444" style={{ margin: '0 auto 1rem auto' }} />
           <h1 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.5rem' }}>403 – Không có quyền truy cập</h1>
           <p style={{ color: '#64748b', marginBottom: '1.5rem' }}>
-            Kênh Nhà Cung Cấp chỉ dành cho đối tác đăng tải Tour, Khách sạn và Phương tiện.
+            Kênh Nhà Cung Cấp chỉ dành cho đối tác đăng tải Tour, Khách sạn, Phương tiện và Cho thuê xe.
           </p>
           <Link to="/" style={{ color: '#0194f3', fontWeight: 700 }}>← Về trang chủ</Link>
         </div>

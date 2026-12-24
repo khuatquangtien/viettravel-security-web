@@ -19,6 +19,10 @@ const RegisterPage = () => {
     phone: '',
     passportNumber: '',
     role: 'customer',
+    businessName: '',
+    businessAddress: '',
+    businessPhone: '',
+    businessDescription: '',
   });
 
   const [error, setError] = useState('');
@@ -53,6 +57,10 @@ const RegisterPage = () => {
       phone: formData.phone,
       passport_number: formData.passportNumber,
       role: formData.role,
+      business_name: formData.businessName,
+      business_address: formData.businessAddress,
+      business_phone: formData.businessPhone,
+      business_description: formData.businessDescription,
     };
 
     const res = await register(payload);
@@ -85,8 +93,8 @@ const RegisterPage = () => {
           >
             <UserPlus size={26} />
           </div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a' }}>Tạo Tài Khoản Khách Hàng</h2>
-          <p style={{ fontSize: '0.85rem', color: '#64748b' }}>Đăng ký hội viên để đặt tour du lịch và nhận ưu đãi</p>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a' }}>Tạo tài khoản VietTravel</h2>
+          <p style={{ fontSize: '0.85rem', color: '#64748b' }}>Đăng ký khách hàng hoặc nhà cung cấp dịch vụ cho thuê xe</p>
         </div>
 
         {error && (
@@ -126,7 +134,7 @@ const RegisterPage = () => {
             }}
           >
             <CheckCircle size={18} style={{ flexShrink: 0 }} />
-            <span>{successMsg} — Đang chuyển đến trang đăng nhập...</span>
+            <span>{successMsg} — Bạn có thể đăng nhập sau khi hoàn tất xét duyệt (đối với Provider).</span>
           </div>
         )}
 
@@ -180,6 +188,16 @@ const RegisterPage = () => {
             </div>
           </div>
 
+          {formData.role === 'provider' && (
+            <div style={{ padding: '1rem', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 10, marginBottom: '1rem' }}>
+              <h3 style={{ margin: '0 0 0.8rem', fontSize: '1rem' }}>Thông tin đơn vị cung cấp</h3>
+              <Input label="Tên đơn vị / cửa hàng" name="businessName" value={formData.businessName} onChange={handleChange} required placeholder="Ví dụ: Cho thuê xe Hoàng Gia" />
+              <Input label="Địa chỉ kinh doanh" name="businessAddress" value={formData.businessAddress} onChange={handleChange} required placeholder="Số nhà, đường, tỉnh/thành" />
+              <Input label="Số điện thoại liên hệ" name="businessPhone" value={formData.businessPhone} onChange={handleChange} required placeholder="090..." />
+              <Input label="Giới thiệu đơn vị" name="businessDescription" value={formData.businessDescription} onChange={handleChange} placeholder="Thông tin về dịch vụ cung cấp" />
+              <small style={{ color: '#92400e' }}>Tài khoản Provider cần Admin phê duyệt trước khi đăng nhập quản lý.</small>
+            </div>
+          )}
           <Input
             label="Tên đăng nhập"
             name="username"

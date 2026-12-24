@@ -13,6 +13,7 @@ const hotelRoutes = require('./hotel.routes');
 const videoRoutes = require('./video.routes');
 const paymentRoutes = require('./payment.routes');
 const rentalRoutes = require('./rental.routes');
+const providerRoutes = require('./provider.routes');
 
 router.use('/auth', authRoutes);
 router.use('/tours', tourRoutes);
@@ -26,5 +27,6 @@ router.use('/hotels', hotelRoutes);
 router.use('/videos', videoRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/rentals', rentalRoutes);
+router.use('/providers', providerRoutes);
 
 module.exports = router;

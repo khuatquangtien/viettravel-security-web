@@ -6,6 +6,7 @@ const ApiError = require('../utils/ApiError');
 const envConfig = require('../config/env.config');
 const logger = require('../utils/logger');
 const { sendPasswordOtpEmail, maskEmail } = require('../utils/mailer.util');
+const providerRepository = require('../repositories/provider.repository');
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
@@ -22,6 +23,14 @@ class AuthService {
     const user = await userRepository.findByUsername(username);
     if (!user) {
       throw ApiError.unauthorized('Tên đăng nhập hoặc mật khẩu không chính xác.');
+    }
+
+    if (user.role === 'provider') {
+      const provider = await providerRepository.findProfileByUserId(user.id);
+      if (!provider || provider.status !== 'approved') {
+        const messages = { pending: 'Hồ sơ nhà cung cấp đang chờ Admin phê duyệt.', rejected: `Hồ sơ nhà cung cấp bị từ chối${provider?.review_reason ? ': ' + provider.review_reason : '.'}`, suspended: 'Tài khoản nhà cung cấp đang bị tạm khóa.' };
+        throw ApiError.forbidden(messages[provider?.status] || 'Tài khoản nhà cung cấp chưa được phê duyệt.');
+      }
     }
 
     if (isSecureMode) {
@@ -79,7 +88,7 @@ class AuthService {
     }
   }
 
-  async register({ username, password, fullName, email, phone, passportNumber, role, isSecureMode }) {
+  async register({ username, password, fullName, email, phone, passportNumber, isSecureMode, role = 'customer', businessName, businessAddress, businessPhone, businessDescription }) {
     if (!username || !password || !fullName) {
       throw ApiError.badRequest('Vui lòng cung cấp đầy đủ tên đăng nhập, mật khẩu và họ tên.');
     }
@@ -109,6 +118,9 @@ class AuthService {
       throw ApiError.badRequest(`Tên đăng nhập "${cleanUsername}" đã tồn tại. Vui lòng chọn tên khác.`);
     }
 
+    if (!['customer', 'provider'].includes(role)) throw ApiError.badRequest('Vai trò đăng ký không hợp lệ.');
+    if (role === 'provider' && (!businessName?.trim() || !businessAddress?.trim() || !businessPhone?.trim())) throw ApiError.badRequest('Nhà cung cấp cần nhập tên đơn vị, địa chỉ và số điện thoại.');
+
     const passwordHash = await bcrypt.hash(password, 10);
     const passwordPlain = isSecureMode ? '***PROTECTED_BY_BCRYPT***' : password;
 
@@ -129,13 +141,18 @@ class AuthService {
       phone: phone ? phone.trim() : null
     });
 
+    if (role === 'provider') {
+      await providerRepository.createProfile({ userId, businessName: businessName.trim(), businessAddress: businessAddress.trim(), businessPhone: businessPhone.trim(), description: businessDescription });
+    }
+
     return {
       id: userId,
       username: cleanUsername,
       full_name: fullName.trim(),
       email: cleanEmail,
       role: assignedRole,
-      message: 'Đăng ký tài khoản thành công! Bạn có thể đăng nhập ngay.'
+      status: assignedRole === 'provider' ? 'pending' : 'active',
+      message: assignedRole === 'provider' ? 'Đăng ký thành công. Hồ sơ nhà cung cấp đang chờ Admin phê duyệt.' : 'Đăng ký tài khoản thành công! Bạn có thể đăng nhập ngay.'
     };
   }
 

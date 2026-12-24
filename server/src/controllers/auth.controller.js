@@ -16,7 +16,7 @@ class AuthController {
 
   async register(req, res, next) {
     try {
-      const { username, password, full_name, email, phone, passport_number, role } = req.body;
+      const { username, password, full_name, email, phone, passport_number, role, business_name, business_address, business_phone, business_description } = req.body;
       const isSecureMode = req.isSecureMode;
       const result = await authService.register({
         username,
@@ -26,6 +26,10 @@ class AuthController {
         phone,
         passportNumber: passport_number,
         role,
+        businessName: business_name,
+        businessAddress: business_address,
+        businessPhone: business_phone,
+        businessDescription: business_description,
         isSecureMode
       });
       return ApiResponse.success(res, result, result.message, STATUS_CODES.CREATED);

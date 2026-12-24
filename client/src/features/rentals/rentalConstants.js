@@ -1,11 +1,24 @@
-import { Bike, Bus } from 'lucide-react';
+import { Bike, Motorbike, Scooter } from 'lucide-react';
 
 export const VEHICLE_TYPES = {
   BICYCLE: { label: 'Xe đạp', icon: Bike, color: '#10b981' },
   TANDEM: { label: 'Xe đạp đôi', icon: Bike, color: '#0ea5e9' },
-  SCOOTER: { label: 'Xe ga', icon: Bus, color: '#f59e0b' },
-  MOTORBIKE: { label: 'Xe số / côn tay', icon: Bus, color: '#ef4444' },
+  SCOOTER: { label: 'Xe ga', icon: Scooter, color: '#f59e0b' },
+  MOTORBIKE: { label: 'Xe số / côn tay', icon: Motorbike, color: '#ef4444' },
 };
+
+// Nhóm để lọc: chỉ có 2 nhóm Xe đạp / Xe máy (dùng cho trang Thuê xe và trang chi tiết tour)
+export const VEHICLE_GROUPS = [
+  { key: 'ALL', label: 'Tất cả', types: null, color: '#047857' },
+  { key: 'BIKE', label: 'Xe đạp', types: ['BICYCLE', 'TANDEM'], color: '#10b981' },
+  { key: 'MOTO', label: 'Xe máy', types: ['SCOOTER', 'MOTORBIKE'], color: '#f59e0b' },
+];
+
+// Điểm nhận xe = điểm đến của các tour (để xe hiện đúng trên trang chi tiết tour) + Hà Nội
+export const RENTAL_LOCATIONS = [
+  'Đà Lạt', 'Hạ Long', 'Phú Quốc', 'Đà Nẵng', 'Côn Đảo', 'Sa Pa',
+  'Huế', 'Nha Trang', 'Quy Nhơn', 'Ninh Bình', 'Hà Giang', 'Cần Thơ', 'Hà Nội',
+];
 
 export const STATUS_META = {
   PENDING: { label: 'Chờ xác nhận', variant: 'warning' },

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Ô tô 4 chỗ">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ccfbf1"/><stop offset="1" stop-color="#99f6e4"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#0f766e"/></linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky)"/>
+  <circle cx="650" cy="110" r="46" fill="#fef9c3"/>
+  <path d="M0 360 Q200 320 400 350 T800 335 V500 H0Z" fill="#5eead4" opacity=".55"/>
+  <rect y="350" width="800" height="150" fill="#94a3b8" opacity=".35"/>
+  <ellipse cx="410" cy="352" rx="300" ry="16" fill="#0f172a" opacity=".18"/>
+  <!-- thân xe -->
+  <path d="M130 305 V272 Q130 250 158 245 L262 228 Q300 168 385 160 L520 160 Q585 166 616 226 L660 236 Q700 246 700 278 V305Z" fill="url(#body)"/>
+  <!-- kính -->
+  <path d="M292 226 Q318 186 388 180 L438 180 V228Z" fill="#e0f2fe"/>
+  <path d="M456 180 L518 180 Q556 186 578 228 L456 228Z" fill="#e0f2fe"/>
+  <path d="M446 180 V300" stroke="#0f766e" stroke-width="5"/>
+  <rect x="402" y="252" width="30" height="7" rx="3.5" fill="#99f6e4"/>
+  <rect x="470" y="252" width="30" height="7" rx="3.5" fill="#99f6e4"/>
+  <!-- đèn -->
+  <path d="M664 258 H696 Q700 262 700 270 V274 H664Z" fill="#fde68a"/>
+  <rect x="130" y="258" width="22" height="16" rx="4" fill="#ef4444"/>
+  <rect x="130" y="296" width="570" height="14" fill="#115e59"/>
+  <!-- bánh xe -->
+  <circle cx="262" cy="306" r="54" fill="#0f766e"/><circle cx="262" cy="306" r="44" fill="#1e293b"/><circle cx="262" cy="306" r="22" fill="#cbd5e1"/><circle cx="262" cy="306" r="7" fill="#64748b"/>
+  <circle cx="574" cy="306" r="54" fill="#0f766e"/><circle cx="574" cy="306" r="44" fill="#1e293b"/><circle cx="574" cy="306" r="22" fill="#cbd5e1"/><circle cx="574" cy="306" r="7" fill="#64748b"/>
+  <text x="400" y="440" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#0f766e">Ô tô 4 chỗ</text>
+</svg>

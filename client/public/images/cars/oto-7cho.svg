@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Ô tô 7 chỗ">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ede9fe"/><stop offset="1" stop-color="#ddd6fe"/></linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#sky)"/>
+  <circle cx="150" cy="110" r="46" fill="#fef9c3"/>
+  <path d="M0 360 Q220 322 420 350 T800 338 V500 H0Z" fill="#c4b5fd" opacity=".55"/>
+  <rect y="350" width="800" height="150" fill="#94a3b8" opacity=".35"/>
+  <ellipse cx="415" cy="352" rx="310" ry="16" fill="#0f172a" opacity=".18"/>
+  <!-- giá nóc -->
+  <rect x="290" y="146" width="270" height="8" rx="4" fill="#4c1d95"/>
+  <!-- thân xe -->
+  <path d="M122 305 V258 Q122 234 152 230 L232 224 L272 162 H560 Q612 164 628 218 L668 228 Q704 238 704 272 V305Z" fill="url(#body)"/>
+  <!-- kính (3 hàng ghế) -->
+  <path d="M286 216 L312 176 H376 V216Z" fill="#e0f2fe"/>
+  <path d="M390 176 H468 V216 H390Z" fill="#e0f2fe"/>
+  <path d="M482 176 H550 Q588 180 602 216 H482Z" fill="#e0f2fe"/>
+  <path d="M383 176 V300 M475 176 V300" stroke="#5b21b6" stroke-width="5"/>
+  <rect x="332" y="248" width="30" height="7" rx="3.5" fill="#c4b5fd"/>
+  <rect x="402" y="248" width="30" height="7" rx="3.5" fill="#c4b5fd"/>
+  <rect x="496" y="248" width="30" height="7" rx="3.5" fill="#c4b5fd"/>
+  <!-- đèn -->
+  <path d="M668 252 H700 Q704 256 704 264 V270 H668Z" fill="#fde68a"/>
+  <rect x="122" y="252" width="22" height="18" rx="4" fill="#ef4444"/>
+  <rect x="122" y="296" width="582" height="14" fill="#4c1d95"/>
+  <!-- bánh xe -->
+  <circle cx="250" cy="306" r="54" fill="#5b21b6"/><circle cx="250" cy="306" r="44" fill="#1e293b"/><circle cx="250" cy="306" r="22" fill="#cbd5e1"/><circle cx="250" cy="306" r="7" fill="#64748b"/>
+  <circle cx="590" cy="306" r="54" fill="#5b21b6"/><circle cx="590" cy="306" r="44" fill="#1e293b"/><circle cx="590" cy="306" r="22" fill="#cbd5e1"/><circle cx="590" cy="306" r="7" fill="#64748b"/>
+  <text x="400" y="440" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#5b21b6">Ô tô 7 chỗ</text>
+</svg>

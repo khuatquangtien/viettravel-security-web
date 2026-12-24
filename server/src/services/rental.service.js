@@ -3,6 +3,7 @@
  * `user` là req.user (cần có id).
  */
 const repo = require('../repositories/rental.repository');
+const providerRepository = require('../repositories/provider.repository');
 const ApiError = require('../utils/ApiError');
 
 const TYPES = ['BICYCLE', 'TANDEM', 'SCOOTER', 'MOTORBIKE'];
@@ -42,6 +43,9 @@ const positiveInt = (v, label, max) => {
   return n;
 };
 
+// Xe cho thuê được khi đang bật và (là xe của hệ thống hoặc nhà cung cấp đã được duyệt)
+const isRentable = (v) => !!v && !!v.is_active && (!v.provider_id || v.provider_status === 'approved');
+
 // ---------- Khách hàng ----------
 const listVehicles = ({ location, type, startDate, endDate } = {}) => {
   if (type && !TYPES.includes(type)) throw ApiError.badRequest('Loại xe không hợp lệ');
@@ -52,7 +56,7 @@ const listVehicles = ({ location, type, startDate, endDate } = {}) => {
 /** Chi tiết xe; nếu truyền ngày thì kèm số xe còn trống trong khoảng đó. */
 const getVehicle = async (id, { startDate, endDate } = {}) => {
   const vehicle = await repo.findVehicleById(id);
-  if (!vehicle || !vehicle.is_active) throw ApiError.notFound('Không tìm thấy xe');
+  if (!isRentable(vehicle)) throw ApiError.notFound('Không tìm thấy xe');
   if (startDate && endDate) {
     dayCount(startDate, endDate);
     vehicle.available = vehicle.quantity - (await repo.countBooked(id, startDate, endDate));
@@ -60,17 +64,30 @@ const getVehicle = async (id, { startDate, endDate } = {}) => {
   return vehicle;
 };
 
-const createBooking = async (user, { vehicleId, quantity, startDate, endDate, notes }) => {
+const createBooking = async (user, { vehicleId, quantity, startDate, endDate, notes, tourId }) => {
   const qty = positiveInt(quantity ?? 1, 'Số lượng xe', MAX_QUANTITY);
   const days = dayCount(startDate, endDate);
   if (startDate < todayLocal()) throw ApiError.badRequest('Ngày nhận xe không được ở quá khứ');
   if (notes && String(notes).length > 500) throw ApiError.badRequest('Ghi chú tối đa 500 ký tự');
 
   const vehicle = await repo.findVehicleById(Number(vehicleId));
-  if (!vehicle || !vehicle.is_active) throw ApiError.notFound('Không tìm thấy xe');
+  if (!isRentable(vehicle)) throw ApiError.notFound('Không tìm thấy xe');
+
+  // Đặt kèm tour: tour phải tồn tại và xe phải nhận tại đúng điểm đến của tour
+  let linkedTourId = null;
+  if (tourId !== undefined && tourId !== null && tourId !== '') {
+    const tid = Number(tourId);
+    if (!Number.isInteger(tid) || tid < 1) throw ApiError.badRequest('Mã tour không hợp lệ');
+    const tour = await repo.findTourBasic(tid);
+    if (!tour) throw ApiError.notFound('Không tìm thấy tour');
+    if (tour.destination !== vehicle.location) {
+      throw ApiError.badRequest(`Xe này nhận tại ${vehicle.location}, không phải điểm đến của tour (${tour.destination})`);
+    }
+    linkedTourId = tid;
+  }
 
   const id = await repo.createBookingIfAvailable({
-    userId: user.id, vehicleId: vehicle.id, quantity: qty, startDate, endDate,
+    userId: user.id, vehicleId: vehicle.id, tourId: linkedTourId, quantity: qty, startDate, endDate,
     totalDays: days, totalAmount: vehicle.price_per_day * qty * days, notes,
   });
   if (!id) throw ApiError.badRequest('Không đủ xe trống trong khoảng ngày đã chọn');
@@ -127,18 +144,82 @@ const validateVehicle = (v, partial = false) => {
   return out;
 };
 
-const adminCreateVehicle = async (body) => repo.findVehicleById(await repo.createVehicle(validateVehicle(body)));
+// provider_id: undefined = không đổi, null / '' = xe của hệ thống, số = gán cho nhà cung cấp đã duyệt
+const resolveProviderId = async (body) => {
+  if (body.provider_id === undefined) return undefined;
+  if (body.provider_id === null || body.provider_id === '') return null;
+  const provider = await providerRepository.findProviderById(Number(body.provider_id));
+  if (!provider || provider.status !== 'approved') throw ApiError.badRequest('Nhà cung cấp không tồn tại hoặc chưa được duyệt');
+  return provider.id;
+};
+
+const adminCreateVehicle = async (body) => {
+  const data = validateVehicle(body);
+  const providerId = await resolveProviderId(body);
+  if (providerId !== undefined) data.provider_id = providerId;
+  return repo.findVehicleById(await repo.createVehicle(data));
+};
 
 const adminUpdateVehicle = async (id, body) => {
   if (!(await repo.findVehicleById(id))) throw ApiError.notFound('Không tìm thấy xe');
-  await repo.updateVehicle(id, validateVehicle(body, true));
+  const data = validateVehicle(body, true);
+  const providerId = await resolveProviderId(body);
+  if (providerId !== undefined) data.provider_id = providerId;
+  await repo.updateVehicle(id, data);
   return repo.findVehicleById(id);
 };
+
+const adminListProviders = async () =>
+  (await providerRepository.list('approved')).map((p) => ({ id: p.id, business_name: p.business_name }));
 
 // Không xóa cứng để giữ lịch sử đơn thuê, chỉ ẩn xe
 const adminDeactivateVehicle = (id) => adminUpdateVehicle(id, { is_active: 0 });
 
+// ---------- Nhà cung cấp (provider): chỉ thao tác trên xe và đơn thuộc về mình ----------
+const OWN_VEHICLE_MSG = 'Không tìm thấy xe thuộc quyền quản lý của bạn.';
+const ownVehicle = async (provider, id) => {
+  const vehicle = await repo.findVehicleById(id);
+  if (!vehicle || vehicle.provider_id !== provider.id) throw ApiError.notFound(OWN_VEHICLE_MSG);
+  return vehicle;
+};
+
+const providerListVehicles = (provider) => repo.findVehiclesByProvider(provider.id);
+
+const providerCreateVehicle = async (provider, body) => {
+  const data = { ...validateVehicle(body), provider_id: provider.id };
+  return repo.findVehicleById(await repo.createVehicle(data));
+};
+
+const providerUpdateVehicle = async (provider, id, body) => {
+  await ownVehicle(provider, id);
+  await repo.updateVehicle(id, validateVehicle(body, true)); // provider_id không nằm trong validateVehicle nên không đổi được chủ xe
+  return repo.findVehicleById(id);
+};
+
+// Xe đã có đơn thuê thì chỉ ẩn (giữ lịch sử), chưa có đơn thì xóa hẳn
+const providerDeleteVehicle = async (provider, id) => {
+  await ownVehicle(provider, id);
+  if ((await repo.countBookingsOfVehicle(id)) > 0) {
+    await repo.updateVehicle(id, { is_active: 0 });
+    return { deleted: false, hidden: true };
+  }
+  await repo.deleteVehicle(id);
+  return { deleted: true, hidden: false };
+};
+
+const providerListBookings = (provider) => repo.findBookingsByProvider(provider.id);
+
+const providerUpdateBookingStatus = async (provider, bookingId, status) => {
+  if (!STATUSES.includes(status)) throw ApiError.badRequest('Trạng thái không hợp lệ');
+  const booking = await repo.findBookingById(bookingId);
+  if (!booking || booking.provider_id !== provider.id) throw ApiError.notFound('Không tìm thấy đơn thuê thuộc xe của bạn.');
+  await repo.updateBookingStatus(bookingId, status);
+  return repo.findBookingById(bookingId);
+};
+
 module.exports = {
+  providerListVehicles, providerCreateVehicle, providerUpdateVehicle, providerDeleteVehicle,
+  providerListBookings, providerUpdateBookingStatus, adminListProviders,
   listVehicles, getVehicle, createBooking, listMyBookings, cancelBooking,
   adminListVehicles, adminListBookings, adminUpdateBookingStatus,
   adminCreateVehicle, adminUpdateVehicle, adminDeactivateVehicle,
