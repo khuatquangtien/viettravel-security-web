@@ -234,7 +234,6 @@ const TourDetailPage = () => {
               </div>
             </Card>
           )}
-
           {/* Vé di chuyển đến điểm đến của tour */}
           <TourTransportAddon tour={tour} />
 

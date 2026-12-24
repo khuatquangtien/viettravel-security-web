@@ -1,4 +1,5 @@
 import React from 'react';
+import AdminRoute from './AdminRoute';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout';
 import AdminLayout from '../components/layout/AdminLayout';
@@ -26,7 +27,6 @@ import AdminProvidersPage from '../features/admin/AdminProvidersPage';
 import ProviderDashboardPage from '../features/provider/ProviderDashboardPage';
 import ProtectedRoute from './ProtectedRoute';
 import ProviderRoute from './ProviderRoute';
-import AdminRoute from './AdminRoute';
 
 const AppRoutes = () => {
   return (
@@ -93,6 +93,7 @@ const AppRoutes = () => {
         <Route path="transports" element={<ProviderTransportsPage />} />
         <Route path="rentals" element={<ProviderDashboardPage />} />
         <Route path="videos" element={<ProviderVideosPage />} />
+        <Route path="vehicles" element={<ProviderDashboardPage />} />
       </Route>
 
       {/* Old lab URL now lives in the admin area */}

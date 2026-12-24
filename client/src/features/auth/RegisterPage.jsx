@@ -137,6 +137,16 @@ const RegisterPage = () => {
             <span>{successMsg} — Bạn có thể đăng nhập sau khi hoàn tất xét duyệt (đối với Provider).</span>
           </div>
         )}
+                  {formData.role === 'provider' && (
+            <div style={{ padding: '1rem', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: 10, marginBottom: '1rem' }}>
+              <h3 style={{ margin: '0 0 0.8rem', fontSize: '1rem' }}>Thông tin đơn vị cho thuê xe</h3>
+              <Input label="Tên đơn vị / cửa hàng" name="businessName" value={formData.businessName} onChange={handleChange} required placeholder="Ví dụ: Cho thuê xe Hoàng Gia" />
+              <Input label="Địa chỉ kinh doanh" name="businessAddress" value={formData.businessAddress} onChange={handleChange} required placeholder="Số nhà, đường, tỉnh/thành" />
+              <Input label="Số điện thoại liên hệ" name="businessPhone" value={formData.businessPhone} onChange={handleChange} required placeholder="090..." />
+              <Input label="Giới thiệu đơn vị" name="businessDescription" value={formData.businessDescription} onChange={handleChange} placeholder="Thông tin về dịch vụ cho thuê xe" />
+              <small style={{ color: '#92400e' }}>Tài khoản Provider cần Admin phê duyệt trước khi đăng nhập quản lý xe.</small>
+            </div>
+          )}
 
         <form onSubmit={handleSubmit}>
           {/* Account Role Selector */}

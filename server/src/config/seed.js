@@ -273,31 +273,30 @@ const initDatabase = async () => {
     );
   }
   console.log(`Inserted ${users.length} users.`);
-
-  // 1b. Nhà cung cấp cho thuê xe (role provider) + hồ sơ đơn vị. Mật khẩu mẫu: provider123
-  const rentalProviderHash = await bcrypt.hash('provider123', 10);
-  const providerAccounts = [
-    // [tài khoản, người đại diện, tên đơn vị, địa chỉ, điện thoại, trạng thái hồ sơ, giới thiệu]
-    ['nhacungcap_trungbo', 'Nguyễn Văn Trung', 'Cho thuê xe Miền Trung', '25 Nguyễn Văn Linh, Đà Nẵng', '0911000001', 'approved', 'Xe đạp, xe máy tại Đà Nẵng, Huế, Quy Nhơn và Nha Trang.'],
-    ['nhacungcap_bacbo', 'Trần Thị Bắc', 'Cho thuê xe Miền Bắc', '10 Phố Huế, Hà Nội', '0911000002', 'approved', 'Xe đạp, xe máy tại Hà Nội, Hạ Long, Sa Pa, Ninh Bình và Hà Giang.'],
-    ['nhacungcap_namdao', 'Lê Văn Nam', 'Cho thuê xe Nam Bộ & Đảo', '8 Trần Phú, Đà Lạt', '0911000003', 'approved', 'Xe đạp, xe máy tại Đà Lạt, Phú Quốc, Côn Đảo và Cần Thơ.'],
-    ['nhacungcap_moi', 'Phạm Văn Mới', 'Cho thuê xe Hoàng Gia', '99 Lê Lợi, Huế', '0911000004', 'pending', 'Hồ sơ mới đăng ký, đang chờ Admin xét duyệt.']
+  // 1b. Hồ sơ nhà cung cấp cho thuê xe (bảng providers): provider1, provider2 đã duyệt + 1 hồ sơ chờ duyệt để demo Admin duyệt
+  const providerProfiles = [
+    // [id tài khoản, tên đơn vị, địa chỉ, điện thoại, giới thiệu, trạng thái hồ sơ]
+    [14, 'Đối Tác Lữ Hành Miền Bắc', 'Hà Nội', '0905111222', 'Cho thuê xe đạp, xe máy tại Hà Nội, Hạ Long, Sa Pa, Ninh Bình và Hà Giang.', 'approved'],
+    [15, 'Đối Tác Nghỉ Dưỡng Miền Nam', 'TP. Hồ Chí Minh', '0905333444', 'Cho thuê xe đạp, xe máy tại Đà Nẵng, Huế, Quy Nhơn, Nha Trang, Đà Lạt, Phú Quốc, Côn Đảo và Cần Thơ.', 'approved']
   ];
+  const providerUsernameById = { 14: 'provider1', 15: 'provider2' };
+  const pendingUser = await run(
+    `INSERT INTO users (username, password_hash, password_plain, full_name, email, role, passport_number, phone)
+     VALUES (?, ?, ?, ?, ?, 'provider', NULL, ?)`,
+    ['nhacungcap_moi', providerHash, 'provider123', 'Phạm Văn Mới', 'nhacungcap.moi@gmail.com', '0911000004']
+  );
+  providerProfiles.push([pendingUser.lastID, 'Cho thuê xe Hoàng Gia', '99 Lê Lợi, Huế', '0911000004', 'Hồ sơ mới đăng ký, đang chờ Admin xét duyệt.', 'pending']);
+  providerUsernameById[pendingUser.lastID] = 'nhacungcap_moi';
   const providerIdByUsername = {};
-  for (const [username, fullName, business, address, phone, status, desc] of providerAccounts) {
-    const u = await run(
-      `INSERT INTO users (username, password_hash, password_plain, full_name, role, passport_number, phone)
-       VALUES (?, ?, ?, ?, 'provider', NULL, ?)`,
-      [username, rentalProviderHash, 'provider123', fullName, phone]
-    );
+  for (const [userId, business, address, phone, desc, status] of providerProfiles) {
     const p = await run(
       `INSERT INTO providers (user_id, business_name, business_address, business_phone, description, status, reviewed_by, reviewed_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ${status === 'approved' ? 'CURRENT_TIMESTAMP' : 'NULL'})`,
-      [u.lastID, business, address, phone, desc, status, status === 'approved' ? 1 : null]
+      [userId, business, address, phone, desc, status, status === 'approved' ? 1 : null]
     );
-    providerIdByUsername[username] = p.lastID;
+    providerIdByUsername[providerUsernameById[userId]] = p.lastID;
   }
-  console.log(`Inserted ${providerAccounts.length} providers (3 approved, 1 pending).`);
+  console.log(`Inserted ${providerProfiles.length} provider profiles (2 approved, 1 pending).`);
 
   // 2. Insert Tours (kèm hotel_id, transport_id và danh sách điểm tham quan)
   const tours = [
