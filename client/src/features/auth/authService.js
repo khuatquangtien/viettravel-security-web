@@ -13,4 +13,16 @@ export const authService = {
   getProfile: async () => {
     return await axiosClient.get(ENDPOINTS.AUTH.PROFILE);
   },
+
+  updateProfile: async (data) => {
+    return await axiosClient.put(ENDPOINTS.AUTH.PROFILE, data);
+  },
+
+  requestPasswordOtp: async (currentPassword) => {
+    return await axiosClient.post(ENDPOINTS.AUTH.PASSWORD_OTP, { currentPassword });
+  },
+
+  changePassword: async (data) => {
+    return await axiosClient.put(ENDPOINTS.AUTH.PASSWORD, data);
+  },
 };

@@ -5,7 +5,7 @@ export const analyticsService = {
   getBusinessDashboard: async (params = {}) => {
     const cleanParams = {};
     Object.entries(params).forEach(([key, val]) => {
-      if (val && val !== 'ALL' && val !== 'all') {
+      if (val !== undefined && val !== null && val !== '' && val !== 'ALL' && val !== 'all') {
         cleanParams[key] = val;
       }
     });

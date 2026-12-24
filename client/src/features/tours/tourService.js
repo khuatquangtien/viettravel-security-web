@@ -6,6 +6,10 @@ export const tourService = {
     return await axiosClient.get(ENDPOINTS.TOURS.BASE);
   },
 
+  getMyTours: async () => {
+    return await axiosClient.get(ENDPOINTS.TOURS.MINE);
+  },
+
   getTourById: async (id) => {
     return await axiosClient.get(ENDPOINTS.TOURS.DETAIL(id));
   },

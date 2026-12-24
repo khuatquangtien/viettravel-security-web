@@ -1,7 +1,34 @@
 const { queryAll, queryOne } = require('../config/db');
 
 class AnalyticsRepository {
-  _buildBookingWhere({ destinations, status, period } = {}, alias = 'b', tourAlias = 't') {
+  _buildDateRangeClauses(filters = {}, alias = 'b') {
+    const clauses = [];
+    const params = [];
+
+    const monthFrom = Number(filters.monthFrom);
+    const monthTo = Number(filters.monthTo);
+
+    if (Number.isInteger(monthFrom) && monthFrom >= 1 && monthFrom <= 12) {
+      clauses.push(`CAST(strftime('%m', ${alias}.booking_date) AS INTEGER) >= ?`);
+      params.push(monthFrom);
+    }
+    if (Number.isInteger(monthTo) && monthTo >= 1 && monthTo <= 12) {
+      clauses.push(`CAST(strftime('%m', ${alias}.booking_date) AS INTEGER) <= ?`);
+      params.push(monthTo);
+    }
+
+    if (!Number.isInteger(monthFrom) && !Number.isInteger(monthTo)) {
+      if (filters.period === 'h1') {
+        clauses.push(`CAST(strftime('%m', ${alias}.booking_date) AS INTEGER) <= 6`);
+      } else if (filters.period === 'h2') {
+        clauses.push(`CAST(strftime('%m', ${alias}.booking_date) AS INTEGER) >= 7`);
+      }
+    }
+
+    return { clauses, params };
+  }
+
+  _buildBookingWhere({ destinations, status, period, monthFrom, monthTo } = {}, alias = 'b', tourAlias = 't') {
     const clauses = [];
     const params = [];
 
@@ -16,17 +43,24 @@ class AnalyticsRepository {
       params.push(status);
     }
 
-    if (period === 'h1') {
-      clauses.push(`CAST(strftime('%m', ${alias}.booking_date) AS INTEGER) <= 6`);
-    } else if (period === 'h2') {
-      clauses.push(`CAST(strftime('%m', ${alias}.booking_date) AS INTEGER) >= 7`);
-    }
+    const dateFilter = this._buildDateRangeClauses({ period, monthFrom, monthTo }, alias);
+    clauses.push(...dateFilter.clauses);
+    params.push(...dateFilter.params);
 
     return {
       whereSql: clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '',
       andSql: clauses.length > 0 ? `AND ${clauses.join(' AND ')}` : '',
       params
     };
+  }
+
+  async getBookingMonthBounds() {
+    return await queryOne(`
+      SELECT 
+        COALESCE(MIN(CAST(strftime('%m', booking_date) AS INTEGER)), 1) as min_month,
+        COALESCE(MAX(CAST(strftime('%m', booking_date) AS INTEGER)), 12) as max_month
+      FROM bookings
+    `);
   }
 
   async getAllDestinations() {
@@ -67,22 +101,25 @@ class AnalyticsRepository {
     `, [...tourDestParams, ...reviewDestParams, ...params]);
   }
 
-  async getTransportKpi(filters = {}) {
+  _buildTransportFilters(filters = {}, bookingAlias = 'tb', transportAlias = 't') {
     const clauses = [];
     const params = [];
 
     if (filters.destinations && filters.destinations.length > 0) {
-      const likeParts = filters.destinations.map(() => `t.destination LIKE ?`);
+      const likeParts = filters.destinations.map(() => `${transportAlias}.destination LIKE ?`);
       clauses.push(`(${likeParts.join(' OR ')})`);
       params.push(...filters.destinations.map(d => `%${d}%`));
     }
 
-    if (filters.period === 'h1') {
-      clauses.push(`CAST(strftime('%m', tb.booking_date) AS INTEGER) <= 6`);
-    } else if (filters.period === 'h2') {
-      clauses.push(`CAST(strftime('%m', tb.booking_date) AS INTEGER) >= 7`);
-    }
+    const dateFilter = this._buildDateRangeClauses(filters, bookingAlias);
+    clauses.push(...dateFilter.clauses);
+    params.push(...dateFilter.params);
 
+    return { clauses, params };
+  }
+
+  async getTransportKpi(filters = {}) {
+    const { clauses, params } = this._buildTransportFilters(filters, 'tb', 't');
     const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
 
     return await queryOne(`
@@ -97,21 +134,7 @@ class AnalyticsRepository {
   }
 
   async getTransportTypeBreakdown(filters = {}) {
-    const clauses = [];
-    const params = [];
-
-    if (filters.destinations && filters.destinations.length > 0) {
-      const likeParts = filters.destinations.map(() => `t.destination LIKE ?`);
-      clauses.push(`(${likeParts.join(' OR ')})`);
-      params.push(...filters.destinations.map(d => `%${d}%`));
-    }
-
-    if (filters.period === 'h1') {
-      clauses.push(`CAST(strftime('%m', tb.booking_date) AS INTEGER) <= 6`);
-    } else if (filters.period === 'h2') {
-      clauses.push(`CAST(strftime('%m', tb.booking_date) AS INTEGER) >= 7`);
-    }
-
+    const { clauses, params } = this._buildTransportFilters(filters, 'tb', 't');
     const onClause = clauses.length > 0 ? `AND ${clauses.join(' AND ')}` : '';
 
     return await queryAll(`
@@ -122,6 +145,31 @@ class AnalyticsRepository {
       FROM transports t
       LEFT JOIN transport_bookings tb ON t.id = tb.transport_id ${onClause}
       GROUP BY t.type
+    `, params);
+  }
+
+  async getTransportBookingDetails(filters = {}) {
+    const { clauses, params } = this._buildTransportFilters(filters, 'tb', 't');
+    const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+
+    return await queryAll(`
+      SELECT 
+        tb.id AS booking_id,
+        tb.passenger_name,
+        t.type AS transport_type,
+        t.operator,
+        t.code AS trip_code,
+        t.origin,
+        t.destination,
+        tb.seat_number,
+        t.departure_time,
+        tb.total_price,
+        tb.status,
+        tb.booking_date
+      FROM transport_bookings tb
+      JOIN transports t ON tb.transport_id = t.id
+      ${whereSql}
+      ORDER BY tb.booking_date DESC, tb.id DESC
     `, params);
   }
 
@@ -157,11 +205,9 @@ class AnalyticsRepository {
       bookingJoinClauses.push(`b.status = ?`);
       bookingParams.push(filters.status);
     }
-    if (filters.period === 'h1') {
-      bookingJoinClauses.push(`CAST(strftime('%m', b.booking_date) AS INTEGER) <= 6`);
-    } else if (filters.period === 'h2') {
-      bookingJoinClauses.push(`CAST(strftime('%m', b.booking_date) AS INTEGER) >= 7`);
-    }
+    const dateFilter = this._buildDateRangeClauses(filters, 'b');
+    bookingJoinClauses.push(...dateFilter.clauses);
+    bookingParams.push(...dateFilter.params);
 
     const joinExtra = bookingJoinClauses.length > 0 ? `AND ${bookingJoinClauses.join(' AND ')}` : '';
 
@@ -228,6 +274,27 @@ class AnalyticsRepository {
       ${destClause}
       GROUP BY r.rating
       ORDER BY r.rating DESC
+    `, params);
+  }
+
+  async getFilteredTourBookings(filters = {}) {
+    const { andSql, params } = this._buildBookingWhere(filters, 'b', 't');
+    return await queryAll(`
+      SELECT 
+        b.id AS booking_id,
+        u.full_name AS customer_name,
+        t.title AS tour_title,
+        t.destination,
+        t.price,
+        b.booking_date,
+        CAST(strftime('%m', b.booking_date) AS INTEGER) AS month,
+        b.status,
+        b.credit_card
+      FROM bookings b
+      JOIN tours t ON b.tour_id = t.id
+      JOIN users u ON b.user_id = u.id
+      WHERE t.is_secret = 0 ${andSql}
+      ORDER BY b.booking_date DESC, b.id DESC
     `, params);
   }
 }

@@ -22,7 +22,7 @@ from data_loader import (
 # 1. Cấu hình trang Streamlit
 st.set_page_config(
     page_title="Phân Tích Dữ Liệu Du Lịch Việt Nam",
-    page_icon="🇻🇳",
+    page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -55,7 +55,7 @@ st.sidebar.image(
     "https://images.unsplash.com/photo-1528127269322-539801943592?w=600&auto=format&fit=crop",
     caption="Du lịch Việt Nam - Vẻ đẹp bất tận",
 )
-st.sidebar.title("🇻🇳 BỘ LỌC DỮ LIỆU")
+st.sidebar.title("BỘ LỌC DỮ LIỆU")
 st.sidebar.markdown("---")
 
 # Bộ lọc Vùng miền
@@ -116,7 +116,7 @@ st.sidebar.info(
 )
 
 # 4. TIÊU ĐỀ CHÍNH & TỔNG QUAN HỆ THỐNG
-st.title("🇻🇳 HỆ THỐNG PHÂN TÍCH VÀ TRỰC QUAN HÓA DỮ LIỆU DU LỊCH VIỆT NAM")
+st.title("HỆ THỐNG PHÂN TÍCH VÀ TRỰC QUAN HÓA DỮ LIỆU DU LỊCH VIỆT NAM")
 st.markdown(
     """
     *Ứng dụng Dashboard phân tích đa chiều về lượng khách du lịch, doanh thu lữ hành, địa điểm tham quan và xu hướng mùa vụ theo thời gian.*

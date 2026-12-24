@@ -1,12 +1,13 @@
 import React from 'react';
 import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom';
-import { Compass, Map, Server, ShieldCheck, ShieldAlert, Home, LogOut, User, BarChart3, Bike, Store } from 'lucide-react';
+import { Compass, Map, Server, ShieldCheck, ShieldAlert, Home, LogOut, User, BarChart3, Bike, Store, Building2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSecurity } from '../../context/SecurityContext';
 
 const menu = [
   { to: '/admin/analytics', label: 'Trực quan dữ liệu (BI)', icon: BarChart3 },
   { to: '/admin/tours', label: 'Quản lý Tour', icon: Map },
+  { to: '/admin/hotels', label: 'Quản lý Khách sạn', icon: Building2 },
   { to: '/admin/rentals', label: 'Quản lý Thuê xe', icon: Bike },
   { to: '/admin/providers', label: 'Duyệt nhà cung cấp', icon: Store },
   { to: '/admin/system', label: 'Công cụ hệ thống', icon: Server },

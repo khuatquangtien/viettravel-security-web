@@ -12,6 +12,15 @@ class TourController {
     }
   }
 
+  async getMine(req, res, next) {
+    try {
+      const tours = await tourService.getMyTours(req.user.id);
+      return ApiResponse.success(res, { count: tours.length, tours });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async getById(req, res, next) {
     try {
       const tour = await tourService.getTourById(req.params.id);
@@ -42,7 +51,7 @@ class TourController {
   // [OWASP #8 RBAC Endpoint]
   async create(req, res, next) {
     try {
-      const result = await tourService.createTour(req.body);
+      const result = await tourService.createTour(req.body, req.user);
       return ApiResponse.success(res, result, 'Tạo tour du lịch thành công', STATUS_CODES.CREATED);
     } catch (err) {
       next(err);
@@ -51,7 +60,10 @@ class TourController {
 
   async update(req, res, next) {
     try {
-      const result = await tourService.updateTour(req.params.id, req.body);
+      const result = await tourService.updateTour(req.params.id, req.body, {
+        currentUser: req.user,
+        isSecureMode: req.isSecureMode,
+      });
       return ApiResponse.success(res, result, `Cập nhật tour #${req.params.id} thành công`);
     } catch (err) {
       next(err);
@@ -60,7 +72,10 @@ class TourController {
 
   async delete(req, res, next) {
     try {
-      const result = await tourService.deleteTour(req.params.id);
+      const result = await tourService.deleteTour(req.params.id, {
+        currentUser: req.user,
+        isSecureMode: req.isSecureMode,
+      });
       return ApiResponse.success(res, result, `Đã xóa tour #${req.params.id} thành công`);
     } catch (err) {
       next(err);

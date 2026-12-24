@@ -50,6 +50,14 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const updateUser = (partialUser) => {
+    setUser((prev) => {
+      const next = { ...(prev || {}), ...partialUser };
+      localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(next));
+      return next;
+    });
+  };
+
   const logout = () => {
     setUser(null);
     setToken('');
@@ -65,9 +73,11 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         logout,
+        updateUser,
         loading,
         isAuthenticated: !!user,
         isAdmin: user?.role === ROLES.ADMIN,
+        isProvider: user?.role === ROLES.PROVIDER,
       }}
     >
       {children}

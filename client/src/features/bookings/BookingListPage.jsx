@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { bookingService } from './bookingService';
 import { transportService } from '../transports/transportService';
+import { hotelService } from '../hotels/hotelService';
 import { useAuth } from '../../context/AuthContext';
-import { Ticket, AlertCircle, Search, X, Map, Plane, Train, Bus, QrCode } from 'lucide-react';
+import { Ticket, AlertCircle, Search, X, Map, Plane, Train, Bus, QrCode, Building2, Star } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
@@ -20,14 +21,16 @@ const STATUS_LABELS = {
 const BookingListPage = () => {
   const { user, isAuthenticated } = useAuth();
 
-  const [activeTab, setActiveTab] = useState('tours'); // 'tours' | 'transports'
+  const [activeTab, setActiveTab] = useState('tours'); // 'tours' | 'transports' | 'hotels'
   const [myBookings, setMyBookings] = useState([]);
   const [myTransports, setMyTransports] = useState([]);
+  const [myHotels, setMyHotels] = useState([]);
   const [lookupId, setLookupId] = useState('');
   const [invoice, setInvoice] = useState(null);
   const [lookupError, setLookupError] = useState('');
   const [actionMsg, setActionMsg] = useState('');
   const [activeQrPayment, setActiveQrPayment] = useState(null);
+  const [activeQrType, setActiveQrType] = useState('TOUR'); // 'TOUR' | 'HOTEL'
 
   const loadMyBookings = async () => {
     if (!isAuthenticated) return;
@@ -53,9 +56,22 @@ const BookingListPage = () => {
     }
   };
 
+  const loadMyHotels = async () => {
+    if (!isAuthenticated) return;
+    try {
+      const res = await hotelService.getMyBookings();
+      if (res.success && res.data) {
+        setMyHotels(res.data.bookings || []);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
   useEffect(() => {
     loadMyBookings();
     loadMyTransports();
+    loadMyHotels();
   }, [isAuthenticated]);
 
   const showInvoice = async (bookingId) => {
@@ -81,10 +97,38 @@ const BookingListPage = () => {
     try {
       const res = await bookingService.getPaymentInfo(bookingId);
       if (res.success && res.data) {
+        setActiveQrType('TOUR');
         setActiveQrPayment(res.data);
       }
     } catch (err) {
       setActionMsg(`❌ ${err.message || 'Không thể tải thông tin mã QR.'}`);
+    }
+  };
+
+  const handleOpenHotelQrPayment = async (bookingId) => {
+    setActionMsg('');
+    try {
+      const res = await hotelService.getPaymentInfo(bookingId);
+      if (res.success && res.data) {
+        setActiveQrType('HOTEL');
+        setActiveQrPayment(res.data);
+      }
+    } catch (err) {
+      setActionMsg(`❌ ${err.message || 'Không thể tải thông tin mã QR đặt phòng.'}`);
+    }
+  };
+
+  const handleCancelHotelBooking = async (bookingId) => {
+    if (!window.confirm(`Bạn có chắc muốn hủy đơn đặt phòng #${bookingId}?`)) return;
+    setActionMsg('');
+    try {
+      const res = await hotelService.cancelBooking(bookingId);
+      if (res.success) {
+        setActionMsg(`✅ ${res.message}`);
+        loadMyHotels();
+      }
+    } catch (err) {
+      setActionMsg(`❌ ${err.message || 'Lỗi khi hủy đơn đặt phòng.'}`);
     }
   };
 
@@ -167,6 +211,25 @@ const BookingListPage = () => {
           }}
         >
           <Plane size={18} /> Vé Máy Bay & Phương Tiện ({myTransports.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab('hotels')}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            padding: '8px 16px',
+            borderRadius: '8px',
+            border: 'none',
+            cursor: 'pointer',
+            fontWeight: 700,
+            fontSize: '0.95rem',
+            background: activeTab === 'hotels' ? '#2563eb' : '#f1f5f9',
+            color: activeTab === 'hotels' ? '#ffffff' : '#64748b'
+          }}
+        >
+          <Building2 size={18} /> Khách Sạn ({myHotels.length})
         </button>
       </div>
 
@@ -380,16 +443,116 @@ const BookingListPage = () => {
         </div>
       )}
 
+      {/* TAB 3: HOTEL BOOKINGS */}
+      {activeTab === 'hotels' && (
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+            <h3 style={{ fontSize: '1.3rem', fontWeight: 700, margin: 0, color: '#0f172a' }}>
+              Đơn đặt phòng khách sạn ({myHotels.length})
+            </h3>
+            <Link to="/hotels">
+              <Button variant="outline" size="sm" style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                <Building2 size={15} /> Đặt thêm khách sạn
+              </Button>
+            </Link>
+          </div>
+
+          {myHotels.length === 0 ? (
+            <Card padding="3rem" style={{ textAlign: 'center', color: '#64748b' }}>
+              <Building2 size={44} style={{ color: '#cbd5e1', marginBottom: '1rem' }} />
+              <p style={{ fontSize: '1.05rem', margin: '0 0 1rem' }}>Bạn chưa đặt phòng khách sạn nào.</p>
+              <Link to="/hotels">
+                <Button variant="primary">Khám Phá Khách Sạn & Resort</Button>
+              </Link>
+            </Card>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {myHotels.map((hb) => (
+                <Card key={hb.id} padding="1.4rem" style={{ border: '1px solid #e2e8f0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+                        <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#0f172a' }}>
+                          Đơn phòng #{hb.id}
+                        </span>
+                        <Badge variant={hb.status === 'CONFIRMED' || hb.status === 'COMPLETED' ? 'success' : hb.status === 'PENDING' ? 'warning' : 'danger'}>
+                          {STATUS_LABELS[hb.status] || hb.status}
+                        </Badge>
+                        <span style={{ fontSize: '0.78rem', color: '#f59e0b', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+                          <Star size={13} fill="#f59e0b" /> {hb.stars} Sao
+                        </span>
+                      </div>
+
+                      <h4 style={{ fontSize: '1.08rem', fontWeight: 700, color: '#1e293b', margin: '0 0 0.3rem' }}>
+                        {hb.hotel_name} — {hb.city}
+                      </h4>
+                      <div style={{ fontSize: '0.85rem', color: '#64748b', display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
+                        <span>Loại phòng: <strong>{hb.room_name || hb.room_type}</strong></span>
+                        <span>Số khách: <strong>{hb.guests || 2} người</strong></span>
+                        <span>Nhận phòng: <strong>{hb.check_in}</strong></span>
+                        <span>Trả phòng: <strong>{hb.check_out}</strong></span>
+                        <span><strong>{hb.nights} đêm</strong> • <strong>{hb.rooms} phòng</strong></span>
+                      </div>
+                      <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                        Khách: <strong>{hb.guest_name}</strong>
+                        {hb.payment_method === 'QR' ? ` • VietQR (${hb.payment_code || `VTH${hb.id}`})` : ` • Thẻ: ${hb.credit_card}`}
+                      </div>
+                      <small style={{ color: '#94a3b8' }}>Ngày đặt: {formatDate(hb.booking_date)}</small>
+                    </div>
+
+                    <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem' }}>
+                      <div>
+                        <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Tổng thanh toán:</span>
+                        <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#e11d48' }}>
+                          {formatCurrency(hb.total_price)}
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        {hb.status === 'PENDING' && (
+                          <Button
+                            variant="primary"
+                            onClick={() => handleOpenHotelQrPayment(hb.id)}
+                            style={{ padding: '0.45rem 0.9rem', fontSize: '0.84rem', background: '#059669' }}
+                          >
+                            <QrCode size={15} /> Thanh Toán QR
+                          </Button>
+                        )}
+                        {(hb.status === 'PENDING' || hb.status === 'CONFIRMED') && (
+                          <Button
+                            variant="danger"
+                            onClick={() => handleCancelHotelBooking(hb.id)}
+                            style={{ padding: '0.45rem 0.9rem', fontSize: '0.84rem' }}
+                          >
+                            Hủy Phòng
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {activeQrPayment && (
         <QrPaymentModal
           payment={activeQrPayment}
+          orderLabel={activeQrType === 'HOTEL' ? 'Đơn đặt phòng' : 'Đơn đặt tour'}
+          fetchPaymentInfo={activeQrType === 'HOTEL' ? hotelService.getPaymentInfo : bookingService.getPaymentInfo}
           onClose={() => {
             setActiveQrPayment(null);
             loadMyBookings();
+            loadMyHotels();
           }}
           onSuccess={() => {
-            setActionMsg(`✅ Thanh toán QR thành công! Vé #${activeQrPayment.bookingId} đã được SePay xác nhận.`);
+            setActionMsg(
+              `✅ Thanh toán QR thành công! ${activeQrType === 'HOTEL' ? 'Đơn phòng' : 'Vé'} #${activeQrPayment.bookingId} đã được SePay xác nhận.`
+            );
             loadMyBookings();
+            loadMyHotels();
           }}
         />
       )}

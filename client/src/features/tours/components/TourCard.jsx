@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, EyeOff, Star } from 'lucide-react';
+import { MapPin, EyeOff, Star, Building2, Plane, Train, Bus } from 'lucide-react';
 import Badge from '../../../components/common/Badge';
 import { formatCurrency } from '../../../utils/formatters';
 
@@ -32,6 +32,52 @@ const TourCard = ({ tour }) => {
         </div>
 
         <p className="tour-card-desc">{tour.description}</p>
+
+        {(tour.hotel_name || tour.transport_operator) && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: '0.65rem' }}>
+            {tour.hotel_name && (
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                  background: '#eff6ff',
+                  color: '#1d4ed8',
+                  padding: '2px 7px',
+                  borderRadius: 6,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                <Building2 size={11} /> KS {tour.hotel_stars || 4}★
+              </span>
+            )}
+            {tour.transport_operator && (
+              <span
+                style={{
+                  fontSize: '0.72rem',
+                  fontWeight: 600,
+                  background: '#f0fdf4',
+                  color: '#15803d',
+                  padding: '2px 7px',
+                  borderRadius: 6,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 4,
+                }}
+              >
+                {tour.transport_type === 'TRAIN' ? (
+                  <Train size={11} />
+                ) : tour.transport_type === 'COACH' ? (
+                  <Bus size={11} />
+                ) : (
+                  <Plane size={11} />
+                )}
+                {tour.transport_operator}
+              </span>
+            )}
+          </div>
+        )}
 
         <div className="tour-card-price">
           <span>Giá từ</span>
