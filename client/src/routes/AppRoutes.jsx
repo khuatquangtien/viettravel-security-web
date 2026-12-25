@@ -25,6 +25,7 @@ import ProviderTransportsPage from '../features/provider/ProviderTransportsPage'
 import ProviderVideosPage from '../features/provider/ProviderVideosPage';
 import AdminProvidersPage from '../features/admin/AdminProvidersPage';
 import ProviderDashboardPage from '../features/provider/ProviderDashboardPage';
+import ProviderTourBookingsSection from '../features/provider/ProviderTourBookingsSection';
 import ProtectedRoute from './ProtectedRoute';
 import ProviderRoute from './ProviderRoute';
 
@@ -89,6 +90,7 @@ const AppRoutes = () => {
       >
         <Route index element={<Navigate to="tours" replace />} />
         <Route path="tours" element={<AdminToursPage providerMode />} />
+        <Route path="bookings" element={<ProviderTourBookingsSection />} />
         <Route path="hotels" element={<AdminHotelsPage providerMode />} />
         <Route path="transports" element={<ProviderTransportsPage />} />
         <Route path="rentals" element={<ProviderDashboardPage />} />
