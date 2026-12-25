@@ -26,6 +26,33 @@ class BookingRepository {
     `, [userId]);
   }
 
+  async findByTourOwnerId(ownerId) {
+    return await queryAll(`
+      SELECT b.id, b.user_id, b.tour_id, b.status, b.notes, b.booking_date,
+             b.payment_method, b.payment_code, b.paid_amount,
+             t.title as tour_title, t.destination, t.price, t.owner_id,
+             u.full_name as customer_name, u.phone as customer_phone, u.email as customer_email
+      FROM bookings b
+      JOIN tours t ON b.tour_id = t.id
+      JOIN users u ON b.user_id = u.id
+      WHERE t.owner_id = ?
+      ORDER BY b.id DESC
+    `, [ownerId]);
+  }
+
+  async findAllWithDetails() {
+    return await queryAll(`
+      SELECT b.id, b.user_id, b.tour_id, b.status, b.notes, b.booking_date,
+             b.payment_method, b.payment_code, b.paid_amount,
+             t.title as tour_title, t.destination, t.price, t.owner_id,
+             u.full_name as customer_name, u.phone as customer_phone, u.email as customer_email
+      FROM bookings b
+      JOIN tours t ON b.tour_id = t.id
+      JOIN users u ON b.user_id = u.id
+      ORDER BY b.id DESC
+    `);
+  }
+
   async findByIdWithDetails(bookingId) {
     return await queryOne(`
       SELECT b.id, b.user_id, b.tour_id, b.status, b.credit_card, b.notes, b.booking_date,

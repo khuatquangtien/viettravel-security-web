@@ -50,6 +50,28 @@ class BookingController {
     }
   }
 
+  async getProviderBookings(req, res, next) {
+    try {
+      const bookings = await bookingService.getProviderTourBookings(req.user);
+      return ApiResponse.success(res, { count: bookings.length, bookings });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async updateStatus(req, res, next) {
+    try {
+      const result = await bookingService.updateProviderBookingStatus({
+        bookingId: req.params.id,
+        status: req.body.status,
+        currentUser: req.user,
+      });
+      return ApiResponse.success(res, result, `Đã cập nhật trạng thái đơn #${req.params.id} thành ${result.status}`);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   // [OWASP #4 IDOR]
   async getById(req, res, next) {
     try {

@@ -254,6 +254,49 @@ class BookingService {
     return await bookingRepository.findByUserId(userId);
   }
 
+  async getProviderTourBookings(currentUser) {
+    if (currentUser.role === 'admin') {
+      return await bookingRepository.findAllWithDetails();
+    }
+    return await bookingRepository.findByTourOwnerId(currentUser.id);
+  }
+
+  async updateProviderBookingStatus({ bookingId, status, currentUser }) {
+    const normalized = String(status || '').toUpperCase();
+    if (!['PENDING', 'CONFIRMED', 'CANCELLED'].includes(normalized)) {
+      throw ApiError.badRequest('Trạng thái đơn đặt tour không hợp lệ.');
+    }
+
+    const booking = await bookingRepository.findByIdWithDetails(bookingId);
+    if (!booking) {
+      throw ApiError.notFound(`Không tìm thấy đơn đặt tour #${bookingId}`);
+    }
+
+    const tour = await tourRepository.findById(booking.tour_id);
+    const isAdmin = currentUser.role === 'admin';
+    const isTourOwner = tour && Number(tour.owner_id) === Number(currentUser.id);
+    if (!isAdmin && !isTourOwner) {
+      throw ApiError.forbidden('Bạn không có quyền cập nhật đơn đặt tour của nhà cung cấp khác.');
+    }
+
+    await bookingRepository.updateStatus(bookingId, normalized);
+    logger.info(`Booking #${bookingId} status updated to ${normalized} by user #${currentUser.id}`);
+
+    if (normalized === 'CONFIRMED' && booking.status !== 'CONFIRMED') {
+      this.notifyBookingConfirmed({
+        userId: booking.user_id,
+        bookingId: booking.id,
+        tourTitle: booking.tour_title,
+        destination: booking.destination,
+        price: booking.price,
+        paymentMethod: booking.payment_method,
+        status: 'CONFIRMED',
+      });
+    }
+
+    return { bookingId: booking.id, status: normalized };
+  }
+
   // [OWASP #4 IDOR Demonstration]
   async getBookingById({ bookingId, currentUser, isSecureMode }) {
     const booking = await bookingRepository.findByIdWithDetails(bookingId);
