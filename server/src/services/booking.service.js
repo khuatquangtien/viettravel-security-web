@@ -1,11 +1,31 @@
 const bookingRepository = require('../repositories/booking.repository');
 const tourRepository = require('../repositories/tour.repository');
+const userRepository = require('../repositories/user.repository');
 const ApiError = require('../utils/ApiError');
 const envConfig = require('../config/env.config');
 const { encrypt, decrypt, maskCard } = require('../utils/crypto.util');
+const { sendBookingConfirmationEmail } = require('../utils/mailer.util');
 const logger = require('../utils/logger');
 
 class BookingService {
+  async notifyBookingConfirmed({ userId, bookingId, tourTitle, destination, price, paymentMethod, status = 'CONFIRMED' }) {
+    try {
+      const user = await userRepository.findById(userId);
+      if (!user || !user.email) return;
+      await sendBookingConfirmationEmail({
+        to: user.email,
+        fullName: user.full_name,
+        bookingId,
+        tourTitle,
+        destination,
+        price,
+        paymentMethod,
+        status,
+      });
+    } catch (err) {
+      logger.warn(`Failed to send booking confirmation email for #${bookingId}: ${err.message}`);
+    }
+  }
   buildQrPaymentPayload({ bookingId, tourTitle, tourPrice, paymentCode, status, paidAmount = 0 }) {
     const { bankCode, accountNumber, accountName, testAmount } = envConfig.sepay;
     const expectedAmount = testAmount > 0 ? testAmount : Number(tourPrice || 0);
@@ -95,6 +115,16 @@ class BookingService {
       creditCard: storedCard,
       notes,
       paymentMethod: 'CARD',
+    });
+
+    this.notifyBookingConfirmed({
+      userId,
+      bookingId,
+      tourTitle: tour.title,
+      destination: tour.destination,
+      price: tour.price,
+      paymentMethod: 'CARD',
+      status: 'CONFIRMED',
     });
 
     return { bookingId, status: 'CONFIRMED' };
@@ -201,6 +231,15 @@ class BookingService {
 
     if (updated) {
       logger.info(`SePay payment confirmed for Booking #${bookingId} (${amountPaid} VND, tx: ${txId})`);
+      this.notifyBookingConfirmed({
+        userId: booking.user_id,
+        bookingId,
+        tourTitle: booking.tour_title,
+        destination: booking.destination,
+        price: booking.price,
+        paymentMethod: 'QR',
+        status: 'CONFIRMED',
+      });
     }
 
     return {

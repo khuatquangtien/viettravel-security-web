@@ -77,8 +77,89 @@ const sendPasswordOtpEmail = async ({ to, fullName, otp, expiresMinutes = 5 }) =
   return { sent: true, fallback: false };
 };
 
+const sendBookingConfirmationEmail = async ({
+  to,
+  fullName,
+  bookingId,
+  tourTitle,
+  destination,
+  price,
+  paymentMethod = 'CARD',
+  status = 'CONFIRMED',
+}) => {
+  if (!to || !to.includes('@')) {
+    return { sent: false, reason: 'no_email' };
+  }
+
+  const formattedPrice = Number(price || 0).toLocaleString('vi-VN') + ' VNĐ';
+  const methodLabel = String(paymentMethod).toUpperCase() === 'QR' ? 'Chuyển khoản VietQR' : 'Thẻ thanh toán';
+
+  if (!isSmtpConfigured()) {
+    logger.warn(
+      `[MAILER DEV FALLBACK] SMTP chưa cấu hình. Email xác nhận đặt tour #${bookingId} (${tourTitle} - ${formattedPrice}) cho ${to}`
+    );
+    return { sent: false, fallback: true };
+  }
+
+  const transporter = createTransporter();
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+      <div style="background: linear-gradient(135deg, #0284c7, #0ea5e9); padding: 20px 24px; color: #ffffff;">
+        <h2 style="margin: 0; font-size: 20px;">VietTravel — Xác nhận đặt tour thành công</h2>
+        <p style="margin: 4px 0 0; font-size: 13px; opacity: 0.9;">Mã vé điện tử: #${bookingId}</p>
+      </div>
+      <div style="padding: 24px; color: #0f172a; line-height: 1.6;">
+        <p style="margin-top: 0;">Xin chào <strong>${fullName || 'Quý khách'}</strong>,</p>
+        <p>Cảm ơn bạn đã đặt tour tại <strong>VietTravel</strong>. Đơn đặt tour của bạn đã được xác nhận với thông tin sau:</p>
+        <table style="width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px;">
+          <tr>
+            <td style="padding: 8px 0; color: #475569; border-bottom: 1px solid #f1f5f9;">Mã vé / Hóa đơn</td>
+            <td style="padding: 8px 0; font-weight: 700; text-align: right; border-bottom: 1px solid #f1f5f9;">#${bookingId}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #475569; border-bottom: 1px solid #f1f5f9;">Tên tour</td>
+            <td style="padding: 8px 0; font-weight: 700; text-align: right; border-bottom: 1px solid #f1f5f9;">${tourTitle || ''}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #475569; border-bottom: 1px solid #f1f5f9;">Điểm đến</td>
+            <td style="padding: 8px 0; text-align: right; border-bottom: 1px solid #f1f5f9;">${destination || ''}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #475569; border-bottom: 1px solid #f1f5f9;">Phương thức thanh toán</td>
+            <td style="padding: 8px 0; text-align: right; border-bottom: 1px solid #f1f5f9;">${methodLabel}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #475569; border-bottom: 1px solid #f1f5f9;">Tổng tiền</td>
+            <td style="padding: 8px 0; font-weight: 700; color: #0284c7; text-align: right; border-bottom: 1px solid #f1f5f9;">${formattedPrice}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #475569;">Trạng thái</td>
+            <td style="padding: 8px 0; font-weight: 700; color: #16a34a; text-align: right;">${status}</td>
+          </tr>
+        </table>
+        <p style="font-size: 13px; color: #475569;">Bạn có thể xem lại chi tiết vé bất kỳ lúc nào trong mục <strong>Vé & Hóa Đơn</strong> trên VietTravel.</p>
+      </div>
+      <div style="background: #f8fafc; padding: 14px 24px; font-size: 12px; color: #64748b; text-align: center;">
+        © 2026 VietTravel Enterprise Platform
+      </div>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from: `"${envConfig.smtp.fromName}" <${envConfig.smtp.user.trim()}>`,
+    to,
+    subject: `[VietTravel] Xác nhận đặt tour thành công — Vé #${bookingId}`,
+    text: `Xin chào ${fullName || 'Quý khách'}, đơn đặt tour #${bookingId} (${tourTitle} - ${destination}) với tổng tiền ${formattedPrice} đã được xác nhận (${status}).`,
+    html,
+  });
+
+  logger.info(`Sent booking confirmation email (#${bookingId}) to ${maskEmail(to)}`);
+  return { sent: true, fallback: false };
+};
+
 module.exports = {
   isSmtpConfigured,
   maskEmail,
   sendPasswordOtpEmail,
+  sendBookingConfirmationEmail,
 };
