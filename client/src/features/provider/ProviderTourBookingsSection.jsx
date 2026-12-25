@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, XCircle, RefreshCw, Ticket, Phone, Mail, Calendar } from 'lucide-react';
+import { CheckCircle2, XCircle, RefreshCw, Ticket, Phone, Mail, Calendar, Search } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { ENDPOINTS } from '../../api/endpoints';
 
@@ -14,6 +14,7 @@ export default function ProviderTourBookingsSection() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
+  const [keyword, setKeyword] = useState('');
 
   const loadBookings = async () => {
     setLoading(true);
@@ -75,11 +76,22 @@ export default function ProviderTourBookingsSection() {
       </div>
 
       {/* Header bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
         <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
           <Ticket size={20} color="#0284c7" /> Danh sách khách đã đặt tour của bạn
         </h2>
-        <button
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ position: 'relative' }}>
+            <Search size={15} color="#64748b" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Tìm mã vé, tên tour, khách hàng..."
+              style={{ padding: '0.45rem 0.75rem 0.45rem 2rem', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '0.86rem', width: 250 }}
+            />
+          </div>
+          <button
           type="button"
           onClick={loadBookings}
           disabled={loading}
@@ -98,6 +110,7 @@ export default function ProviderTourBookingsSection() {
         >
           <RefreshCw size={15} /> Làm mới
         </button>
+        </div>
       </div>
 
       {error && (
@@ -126,7 +139,14 @@ export default function ProviderTourBookingsSection() {
               </tr>
             </thead>
             <tbody>
-              {bookings.map((b) => {
+              {bookings
+                .filter((b) => {
+                  const q = keyword.trim().toLowerCase();
+                  if (!q) return true;
+                  return [b.id, b.tour_title, b.destination, b.customer_name, b.customer_phone, b.customer_email, b.payment_code]
+                    .some((v) => String(v || '').toLowerCase().includes(q));
+                })
+                .map((b) => {
                 const badge = STATUS_BADGES[b.status] || { label: b.status, bg: '#e2e8f0', color: '#334155' };
                 return (
                   <tr key={b.id} style={{ borderBottom: '1px solid #f1f5f9' }}>

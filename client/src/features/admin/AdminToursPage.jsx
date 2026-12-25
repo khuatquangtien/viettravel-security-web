@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { tourService } from '../tours/tourService';
 import { hotelService } from '../hotels/hotelService';
 import { transportService } from '../transports/transportService';
-import { Trash2, Plus, Edit3, X, Sparkles, Building2, Plane, MapPin } from 'lucide-react';
+import { Trash2, Plus, Edit3, X, Sparkles, Building2, Plane, MapPin, Search } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
@@ -27,6 +27,7 @@ const AdminToursPage = ({ providerMode = false }) => {
   const [hotels, setHotels] = useState([]);
   const [transports, setTransports] = useState([]);
   const [msg, setMsg] = useState('');
+  const [keyword, setKeyword] = useState('');
 
   // Tour Form (Create / Edit) State
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -366,6 +367,18 @@ const AdminToursPage = ({ providerMode = false }) => {
 
       {/* TOURS TABLE */}
       <Card padding="1.2rem">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '1rem', maxWidth: 420 }}>
+          <div style={{ position: 'relative', flex: 1 }}>
+            <Search size={16} color="#64748b" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Tìm theo tên tour, điểm đến, mã #ID..."
+              style={{ width: '100%', padding: '0.5rem 0.75rem 0.5rem 2rem', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '0.88rem' }}
+            />
+          </div>
+        </div>
         <div style={{ overflowX: 'auto' }}>
           <table className="admin-table">
             <thead>
@@ -380,7 +393,14 @@ const AdminToursPage = ({ providerMode = false }) => {
               </tr>
             </thead>
             <tbody>
-              {tours.map((t) => (
+              {tours
+                .filter((t) => {
+                  const q = keyword.trim().toLowerCase();
+                  if (!q) return true;
+                  return [t.id, t.title, t.destination, t.hotel_name, t.transport_operator, t.transport_code]
+                    .some((v) => String(v || '').toLowerCase().includes(q));
+                })
+                .map((t) => (
                 <tr key={t.id}>
                   <td style={{ fontWeight: 700 }}>#{t.id}</td>
                   <td style={{ fontWeight: 600, color: '#1e293b' }}>{t.title}</td>

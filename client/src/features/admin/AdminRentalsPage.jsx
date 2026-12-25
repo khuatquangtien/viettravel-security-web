@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit3, EyeOff, Eye, Trash2, X } from 'lucide-react';
+import { Plus, Edit3, EyeOff, Eye, Trash2, X, Search } from 'lucide-react';
 import { rentalService } from '../rentals/rentalService';
 import { VEHICLE_TYPES, STATUS_META, RENTAL_LOCATIONS, formatDay } from '../rentals/rentalConstants';
 import { formatCurrency } from '../../utils/formatters';
@@ -32,6 +32,7 @@ const AdminRentalsPage = ({ scope = 'admin' }) => {
   const [bookings, setBookings] = useState([]);
   const [providers, setProviders] = useState([]);
   const [msg, setMsg] = useState('');
+  const [keyword, setKeyword] = useState('');
   const [form, setForm] = useState(null); // null = đóng
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -117,9 +118,21 @@ const AdminRentalsPage = ({ scope = 'admin' }) => {
       {msg && <div style={{ marginBottom: '1rem', padding: '0.7rem 1rem', background: '#f1f5f9', borderRadius: '8px', fontSize: '0.9rem' }}>{msg}</div>}
 
       <Card style={{ marginBottom: '1.5rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
           <h3 style={{ margin: 0 }}>{isProvider ? 'Xe của tôi' : 'Danh sách xe'} ({vehicles.length})</h3>
-          <Button icon={Plus} onClick={openCreate}>Thêm xe</Button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative' }}>
+              <Search size={15} color="#64748b" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+              <input
+                type="text"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="Tìm tên xe, địa điểm, khách thuê..."
+                style={{ padding: '0.45rem 0.75rem 0.45rem 2rem', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '0.86rem', width: 240 }}
+              />
+            </div>
+            <Button icon={Plus} onClick={openCreate}>Thêm xe</Button>
+          </div>
         </div>
 
         {form && (
@@ -164,7 +177,14 @@ const AdminRentalsPage = ({ scope = 'admin' }) => {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>{head(['#', 'Xe', 'Loại', 'Nơi nhận', ...(isProvider ? [] : ['Nhà cung cấp']), 'Giá/ngày', 'SL', 'Trạng thái', ''])}</thead>
             <tbody>
-              {vehicles.map((v) => (
+              {vehicles
+                .filter((v) => {
+                  const q = keyword.trim().toLowerCase();
+                  if (!q) return true;
+                  return [v.id, v.name, v.location, v.type, VEHICLE_TYPES[v.type]?.label, v.provider_name]
+                    .some((val) => String(val || '').toLowerCase().includes(q));
+                })
+                .map((v) => (
                 <tr key={v.id} style={{ opacity: v.is_active ? 1 : 0.5 }}>
                   <td style={cell}>{v.id}</td>
                   <td style={cell}><strong>{v.name}</strong></td>
@@ -193,7 +213,14 @@ const AdminRentalsPage = ({ scope = 'admin' }) => {
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>{head(['Mã', 'Khách hàng', 'Xe', 'Kèm tour', ...(isProvider ? [] : ['Nhà cung cấp']), 'SL', 'Ngày thuê', 'Tổng tiền', 'Trạng thái'])}</thead>
             <tbody>
-              {bookings.map((b) => (
+              {bookings
+                .filter((b) => {
+                  const q = keyword.trim().toLowerCase();
+                  if (!q) return true;
+                  return [b.id, b.customer_name, b.vehicle_name, b.location, b.tour_title, b.provider_name]
+                    .some((val) => String(val || '').toLowerCase().includes(q));
+                })
+                .map((b) => (
                 <tr key={b.id}>
                   <td style={cell}>#{b.id}</td>
                   <td style={cell}>{b.customer_name}</td>

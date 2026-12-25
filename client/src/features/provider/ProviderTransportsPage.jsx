@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { transportService } from '../transports/transportService';
-import { Trash2, Plus, Edit3, X, Sparkles, Plane, Train, Bus } from 'lucide-react';
+import { Trash2, Plus, Edit3, X, Sparkles, Plane, Train, Bus, Search } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
@@ -25,6 +25,7 @@ const EMPTY_FORM = {
 const ProviderTransportsPage = () => {
   const [transports, setTransports] = useState([]);
   const [msg, setMsg] = useState('');
+  const [keyword, setKeyword] = useState('');
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -231,6 +232,18 @@ const ProviderTransportsPage = () => {
       )}
 
       <Card padding="1.2rem">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '1rem', maxWidth: 420 }}>
+          <div style={{ position: 'relative', flex: 1 }}>
+            <Search size={16} color="#64748b" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Tìm theo hãng, mã chuyến, nơi đi/đến..."
+              style={{ width: '100%', padding: '0.5rem 0.75rem 0.5rem 2rem', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '0.88rem' }}
+            />
+          </div>
+        </div>
         {transports.length === 0 ? (
           <p style={{ textAlign: 'center', color: '#64748b', padding: '2rem 0' }}>
             Bạn chưa đăng chuyến phương tiện nào. Hãy bấm <strong>Đăng Phương Tiện Mới</strong> để bắt đầu.
@@ -250,7 +263,14 @@ const ProviderTransportsPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {transports.map((tr) => (
+                {transports
+                  .filter((tr) => {
+                    const q = keyword.trim().toLowerCase();
+                    if (!q) return true;
+                    return [tr.id, tr.operator, tr.code, tr.origin, tr.destination, tr.cabin_class, tr.type]
+                      .some((v) => String(v || '').toLowerCase().includes(q));
+                  })
+                  .map((tr) => (
                   <tr key={tr.id}>
                     <td style={{ fontWeight: 700 }}>#{tr.id}</td>
                     <td>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { hotelService } from '../hotels/hotelService';
-import { Trash2, Plus, Edit3, X, Sparkles, Star } from 'lucide-react';
+import { Trash2, Plus, Edit3, X, Sparkles, Star, Search } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Badge from '../../components/common/Badge';
@@ -30,6 +30,7 @@ const EMPTY_FORM = {
 const AdminHotelsPage = ({ providerMode = false }) => {
   const [hotels, setHotels] = useState([]);
   const [msg, setMsg] = useState('');
+  const [keyword, setKeyword] = useState('');
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
@@ -430,6 +431,18 @@ const AdminHotelsPage = ({ providerMode = false }) => {
       )}
 
       <Card padding="1.2rem">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '1rem', maxWidth: 420 }}>
+          <div style={{ position: 'relative', flex: 1 }}>
+            <Search size={16} color="#64748b" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Tìm theo tên khách sạn, thành phố, địa chỉ..."
+              style={{ width: '100%', padding: '0.5rem 0.75rem 0.5rem 2rem', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '0.88rem' }}
+            />
+          </div>
+        </div>
         <div style={{ overflowX: 'auto' }}>
           <table className="admin-table">
             <thead>
@@ -444,7 +457,14 @@ const AdminHotelsPage = ({ providerMode = false }) => {
               </tr>
             </thead>
             <tbody>
-              {hotels.map((h) => (
+              {hotels
+                .filter((h) => {
+                  const q = keyword.trim().toLowerCase();
+                  if (!q) return true;
+                  return [h.id, h.name, h.city, h.address, h.room_type]
+                    .some((v) => String(v || '').toLowerCase().includes(q));
+                })
+                .map((h) => (
                 <tr key={h.id}>
                   <td style={{ fontWeight: 700 }}>#{h.id}</td>
                   <td>

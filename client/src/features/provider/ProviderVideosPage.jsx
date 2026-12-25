@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { videoService, resolveMediaUrl } from '../videos/videoService';
 import { tourService } from '../tours/tourService';
-import { Plus, Trash2, Upload, Clapperboard, Heart, MessageCircle, X, ExternalLink } from 'lucide-react';
+import { Plus, Trash2, Upload, Clapperboard, Heart, MessageCircle, X, ExternalLink, Search } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
@@ -14,6 +14,7 @@ const ProviderVideosPage = () => {
   const [videos, setVideos] = useState([]);
   const [tours, setTours] = useState([]);
   const [msg, setMsg] = useState('');
+  const [searchTitle, setSearchTitle] = useState('');
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [uploadMode, setUploadMode] = useState('file'); // 'file' | 'url'
@@ -312,6 +313,18 @@ const ProviderVideosPage = () => {
       )}
 
       <Card padding="1.2rem">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: '1rem', maxWidth: 420 }}>
+          <div style={{ position: 'relative', flex: 1 }}>
+            <Search size={16} color="#64748b" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              value={searchTitle}
+              onChange={(e) => setSearchTitle(e.target.value)}
+              placeholder="Tìm theo tên video..."
+              style={{ width: '100%', padding: '0.5rem 0.75rem 0.5rem 2rem', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: '0.88rem' }}
+            />
+          </div>
+        </div>
         {videos.length === 0 ? (
           <div style={{ textAlign: 'center', color: '#64748b', padding: '2.5rem 1rem' }}>
             <Clapperboard size={40} style={{ opacity: 0.45, marginBottom: '0.6rem' }} />
@@ -319,7 +332,13 @@ const ProviderVideosPage = () => {
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.2rem' }}>
-            {videos.map((v) => (
+            {videos
+              .filter((v) => {
+                const q = searchTitle.trim().toLowerCase();
+                if (!q) return true;
+                return String(v.title || '').toLowerCase().includes(q);
+              })
+              .map((v) => (
               <div key={v.id} style={{ border: '1px solid #e2e8f0', borderRadius: 12, overflow: 'hidden', background: '#fff' }}>
                 <video
                   src={resolveMediaUrl(v.video_url)}
