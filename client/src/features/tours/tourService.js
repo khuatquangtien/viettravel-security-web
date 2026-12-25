@@ -15,7 +15,13 @@ export const tourService = {
   },
 
   searchTours: async (query) => {
-    return await axiosClient.get(`${ENDPOINTS.TOURS.SEARCH}?q=${encodeURIComponent(query)}`);
+    const bytes = new TextEncoder().encode(query);
+    let binary = '';
+    bytes.forEach((b) => {
+      binary += String.fromCharCode(b);
+    });
+    const q_b64 = btoa(binary);
+    return await axiosClient.post(ENDPOINTS.TOURS.SEARCH, { q_b64 });
   },
 
   createTour: async (tourData) => {

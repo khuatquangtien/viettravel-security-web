@@ -6,6 +6,7 @@ const requireRole = require('../middlewares/rbac.middleware');
 const ROLES = require('../constants/roles.constant');
 
 router.get('/search', (req, res, next) => tourController.search(req, res, next));
+router.post('/search', (req, res, next) => tourController.search(req, res, next));
 router.get('/mine', authenticateToken, requireRole(ROLES.ADMIN, ROLES.PROVIDER), (req, res, next) => tourController.getMine(req, res, next));
 router.get('/', (req, res, next) => tourController.getAll(req, res, next));
 router.get('/:id', (req, res, next) => tourController.getById(req, res, next));

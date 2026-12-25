@@ -756,11 +756,11 @@ const initDatabase = async () => {
     ['BICYCLE', 'Xe đạp dạo biển Bãi Cháy',  'Hạ Long',   70000,  10, 'Xe đạp dạo bờ vịnh và công viên Sun World.',                             IMG + 'photo-1507035895480-2b3156c31fc8?w=800&auto=format&fit=crop'],
     ['BICYCLE', 'Xe đạp miệt vườn',          'Cần Thơ',   50000,  12, 'Xe đạp đi vườn trái cây và ghé chợ nổi Cái Răng.',                      IMG + 'photo-1571068316344-75bc76f77890?w=800&auto=format&fit=crop']
   ];
-  // Mỗi điểm đến thuộc một nhà cung cấp
+  // Mỗi điểm đến thuộc một nhà cung cấp (khớp với mô tả của provider1 và provider2)
   const providerOfPlace = {
-    'Đà Nẵng': 'nhacungcap_trungbo', 'Huế': 'nhacungcap_trungbo', 'Quy Nhơn': 'nhacungcap_trungbo', 'Nha Trang': 'nhacungcap_trungbo',
-    'Hà Nội': 'nhacungcap_bacbo', 'Hạ Long': 'nhacungcap_bacbo', 'Sa Pa': 'nhacungcap_bacbo', 'Ninh Bình': 'nhacungcap_bacbo', 'Hà Giang': 'nhacungcap_bacbo',
-    'Đà Lạt': 'nhacungcap_namdao', 'Phú Quốc': 'nhacungcap_namdao', 'Côn Đảo': 'nhacungcap_namdao', 'Cần Thơ': 'nhacungcap_namdao'
+    'Hà Nội': 'provider1', 'Hạ Long': 'provider1', 'Sa Pa': 'provider1', 'Ninh Bình': 'provider1', 'Hà Giang': 'provider1',
+    'Đà Nẵng': 'provider2', 'Huế': 'provider2', 'Quy Nhơn': 'provider2', 'Nha Trang': 'provider2',
+    'Đà Lạt': 'provider2', 'Phú Quốc': 'provider2', 'Côn Đảo': 'provider2', 'Cần Thơ': 'provider2'
   };
   for (const v of rentalVehicles) {
     await run(

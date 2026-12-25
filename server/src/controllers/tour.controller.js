@@ -33,7 +33,14 @@ class TourController {
   // [OWASP #1 SQLi endpoint]
   async search(req, res, next) {
     try {
-      const query = req.query.q || '';
+      let query = '';
+      if (req.body && typeof req.body.q_b64 === 'string') {
+        query = Buffer.from(req.body.q_b64, 'base64').toString('utf8');
+      } else if (req.body && typeof req.body.q === 'string') {
+        query = req.body.q;
+      } else if (typeof req.query.q === 'string') {
+        query = req.query.q;
+      }
       const isSecureMode = req.isSecureMode;
       const { tours, executedSql } = await tourService.searchTours({ query, isSecureMode });
       

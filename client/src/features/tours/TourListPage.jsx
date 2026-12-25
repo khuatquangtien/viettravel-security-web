@@ -55,6 +55,7 @@ const TourListPage = () => {
       }
     } catch (err) {
       console.error(err);
+      setTours([]);
     } finally {
       setLoading(false);
     }
