@@ -3,9 +3,19 @@ const ApiError = require('../utils/ApiError');
 const { escapeHtml } = require('../utils/crypto.util');
 const logger = require('../utils/logger');
 
+const XSS_PATTERN = /<[^>]*>|&lt;.*&gt;|javascript:|on\w+\s*=/i;
+
 class ReviewService {
-  async getReviewsByTourId(tourId) {
-    return await reviewRepository.findByTourId(tourId);
+  async getReviewsByTourId(tourId, isSecureMode = false) {
+    const reviews = await reviewRepository.findByTourId(tourId);
+    if (!isSecureMode) {
+      return reviews;
+    }
+
+    return reviews.map((review) => {
+      const isMaliciousComment = typeof review.comment === 'string' && XSS_PATTERN.test(review.comment);
+      return isMaliciousComment ? { ...review, comment: '************' } : review;
+    });
   }
 
   // [OWASP #2 Stored XSS]

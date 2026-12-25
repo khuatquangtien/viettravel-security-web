@@ -5,7 +5,7 @@ const STATUS_CODES = require('../constants/statusCodes.constant');
 class ReviewController {
   async getByTourId(req, res, next) {
     try {
-      const reviews = await reviewService.getReviewsByTourId(req.params.tourId);
+      const reviews = await reviewService.getReviewsByTourId(req.params.tourId, req.isSecureMode);
       return ApiResponse.success(res, { count: reviews.length, reviews });
     } catch (err) {
       next(err);
