@@ -18,10 +18,15 @@ class ReviewService {
     let finalComment = comment;
 
     if (isSecureMode) {
-      // SECURE MODE: Sanitize HTML tags
+      // SECURE MODE: Block HTML tags / XSS payloads before saving
+      const xssPattern = /<[^>]*>|javascript:|on\w+\s*=/i;
+      if (xssPattern.test(finalComment) || xssPattern.test(finalAuthor)) {
+        logger.security('XSS Blocked', `Blocked malicious review payload for tour #${tourId}: ${comment}`);
+        throw ApiError.badRequest('Nội dung đánh giá không được chứa thẻ HTML hoặc mã JavaScript.');
+      }
       finalAuthor = escapeHtml(finalAuthor);
       finalComment = escapeHtml(finalComment);
-      logger.info(`Review sanitized against XSS for tour #${tourId}`);
+      logger.info(`Review validated and sanitized against XSS for tour #${tourId}`);
     } else {
       // VULNERABLE MODE: Store raw payload directly into DB
       logger.security('Stored XSS', `Raw script stored in comment for tour #${tourId}: ${comment}`);
