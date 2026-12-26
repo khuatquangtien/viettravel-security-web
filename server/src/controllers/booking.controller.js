@@ -5,7 +5,7 @@ const STATUS_CODES = require('../constants/statusCodes.constant');
 class BookingController {
   async create(req, res, next) {
     try {
-      const { tour_id, payment_method, credit_card, notes } = req.body;
+      const { tour_id, payment_method, credit_card, notes, transport_id, rental } = req.body;
       const userId = req.user.id;
       const isSecureMode = req.isSecureMode;
 
@@ -15,6 +15,8 @@ class BookingController {
         paymentMethod: payment_method || 'CARD',
         creditCard: credit_card,
         notes,
+        transportId: transport_id,
+        rental,
         isSecureMode
       });
 

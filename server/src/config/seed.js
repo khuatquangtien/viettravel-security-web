@@ -118,6 +118,7 @@ const initDatabase = async () => {
       payment_code TEXT,
       paid_amount INTEGER DEFAULT 0,
       sepay_transaction_id TEXT,
+      total_price INTEGER,
       FOREIGN KEY (user_id) REFERENCES users(id),
       FOREIGN KEY (tour_id) REFERENCES tours(id)
     );
@@ -300,9 +301,9 @@ const initDatabase = async () => {
 
   // 2. Insert Tours (kèm hotel_id, transport_id và danh sách điểm tham quan)
   const tours = [
-    ['Du lịch Đà Lạt 3N2Đ - Thành phố ngàn hoa', 'Đà Lạt', 2500000, '3 ngày 2 đêm', 'Khám phá thung lũng tình yêu, đỉnh Langbiang thơ mộng, thưởng thức cà phê view đồi thông.', 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&auto=format&fit=crop', 0, 1, 3, 'Thung lũng Tình Yêu, Đỉnh Langbiang, Hồ Xuân Hương, Đồi chè Cầu Đất, Chợ đêm Đà Lạt'],
-    ['Khám phá Vịnh Hạ Long 2N1Đ - Du thuyền 5 sao', 'Hạ Long', 3200000, '2 ngày 1 đêm', 'Trải nghiệm du thuyền vịnh Hạ Long sang trọng, chèo thuyền kayak qua hang động kỳ vĩ.', 'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop', 0, 6, 1, 'Hang Sửng Sốt, Đảo Titop, Hang Luồn (Kayak), Làng chài Cửa Vạn'],
-    ['Tour Phú Quốc 4N3Đ - Thiên đường biển đảo', 'Phú Quốc', 4800000, '4 ngày 3 đêm', 'Tắm biển Bãi Sao ngắm hoàng hôn Sunset Sanato, cáp treo Hòn Thơm vượt biển dài nhất thế giới.', 'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?w=800&auto=format&fit=crop', 0, 3, 4, 'Bãi Sao, Cáp treo Hòn Thơm, Sunset Sanato, Grand World Phú Quốc, Chợ đêm Dương Đông'],
+    ['Du lịch Đà Lạt 3N2Đ - Thành phố ngàn hoa', 'Đà Lạt', 2000, '3 ngày 2 đêm', 'Khám phá thung lũng tình yêu, đỉnh Langbiang thơ mộng, thưởng thức cà phê view đồi thông.', 'https://images.unsplash.com/photo-1544644181-1484b3fdfc62?w=800&auto=format&fit=crop', 0, 1, 3, 'Thung lũng Tình Yêu, Đỉnh Langbiang, Hồ Xuân Hương, Đồi chè Cầu Đất, Chợ đêm Đà Lạt'],
+    ['Khám phá Vịnh Hạ Long 2N1Đ - Du thuyền 5 sao', 'Hạ Long', 3, '2 ngày 1 đêm', 'Trải nghiệm du thuyền vịnh Hạ Long sang trọng, chèo thuyền kayak qua hang động kỳ vĩ.', 'https://images.unsplash.com/photo-1528127269322-539801943592?w=800&auto=format&fit=crop', 0, 6, 1, 'Hang Sửng Sốt, Đảo Titop, Hang Luồn (Kayak), Làng chài Cửa Vạn'],
+    ['Tour Phú Quốc 4N3Đ - Thiên đường biển đảo', 'Phú Quốc', 4, '4 ngày 3 đêm', 'Tắm biển Bãi Sao ngắm hoàng hôn Sunset Sanato, cáp treo Hòn Thơm vượt biển dài nhất thế giới.', 'https://images.unsplash.com/photo-1589308078059-be1415eab4c3?w=800&auto=format&fit=crop', 0, 3, 4, 'Bãi Sao, Cáp treo Hòn Thơm, Sunset Sanato, Grand World Phú Quốc, Chợ đêm Dương Đông'],
     ['Khám phá Đà Nẵng - Hội An - Bà Nà Hills 4N3Đ', 'Đà Nẵng', 3900000, '4 ngày 3 đêm', 'Check-in Cầu Vàng, du ngoạn phố cổ Hội An rực rỡ đèn lồng về đêm, thưởng thức ẩm thực miền Trung.', 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?w=800&auto=format&fit=crop', 0, 2, 2, 'Cầu Vàng Bà Nà Hills, Phố cổ Hội An, Bán đảo Sơn Trà, Bãi biển Mỹ Khê, Cầu Rồng'],
     ['[NỘI BỘ - BẢO MẬT] Chuyến Nghỉ Dưỡng Lãnh Đạo Cao Cấp', 'Côn Đảo', 15000000, '5 ngày 4 đêm', 'Lịch trình nội bộ mật dành riêng cho ban giám đốc và đối tác VIP cấp cao. Không công khai ra ngoài.', 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop', 1, 2, 6, 'Vịnh Côn Sơn, Bãi Đầm Trầu, Hòn Bảy Cạnh'],
     ['Chinh phục Fansipan Sa Pa 3N2Đ - Mùa săn mây', 'Sa Pa', 2850000, '3 ngày 2 đêm', 'Chinh phục nóc nhà Đông Dương, thăm bản Cát Cát, trải nghiệm văn hóa Tây Bắc đặc sắc.', 'https://images.unsplash.com/photo-1570789210967-2cac24afeb00?w=800&auto=format&fit=crop', 0, 4, 12, 'Đỉnh Fansipan Legend, Bản Cát Cát, Nhà thờ Đá Sa Pa, Đèo Ô Quy Hồ, Thung lũng Mường Hoa'],
@@ -375,20 +376,86 @@ const initDatabase = async () => {
   }
   console.log(`Inserted ${bookings.length} tour bookings.`);
 
-  // 4. Insert Reviews
+  // 4. Insert Reviews (Nhiều đánh giá thực tế cho tất cả các tour)
   const reviews = [
+    // Tour 1: Đà Lạt
     [1, 2, 'Nguyễn Văn A', 5, 'Chuyến đi rất vui, hướng dẫn viên nhiệt tình, cảnh đẹp tuyệt vời!', '2026-02-18 10:00:00'],
     [1, 3, 'Trần Thị B', 4, 'Khách sạn sạch sẽ, đồ ăn ngon, sẽ ủng hộ tiếp trong chuyến sau.', '2026-02-20 16:30:00'],
-    [3, 4, 'Lê Thị Cúc', 5, 'Phú Quốc tuyệt đẹp, hoàng hôn Sunset Sanato xuất sắc, cáp treo đi rất êm.', '2026-04-12 11:20:00'],
-    [4, 5, 'Phạm Văn Dũng', 5, 'Bà Nà Hills và Cầu Vàng rất ấn tượng. Hướng dẫn viên thuyết minh rất hay!', '2026-05-02 08:45:00'],
-    [2, 6, 'Hoàng Thị Én', 5, 'Du thuyền vịnh Hạ Long 5 sao phục vụ chu đáo, phòng ngủ sang trọng.', '2026-06-15 19:10:00'],
-    [8, 7, 'Vũ Văn Giang', 4, 'Nha Trang biển đẹp, VinWonders chơi cả ngày không chán, giá hợp lý.', '2026-07-22 14:00:00'],
-    [6, 8, 'Đặng Thị Hoa', 5, 'Săn mây Fansipan thành công, view đỉnh núi hùng vĩ, thời tiết mát lạnh.', '2026-08-10 18:00:00'],
-    [10, 9, 'Bùi Văn Hùng', 4, 'Tràng An chèo thuyền ngắm cảnh rất thanh bình, Hang Múa chụp ảnh siêu đẹp.', '2026-09-05 09:15:00'],
-    [9, 10, 'Nguyễn Mạnh Khôi', 5, 'Eo Gió Quy Nhơn hùng vĩ, hải sản tươi ngon và giá rất mềm!', '2026-09-28 15:40:00'],
-    [11, 11, 'Trần Lan Linh', 5, 'Mã Pí Lèng và hẻm Tu Sản đẹp như tranh vẽ, tour tổ chức rất chuyên nghiệp.', '2026-10-18 20:30:00'],
     [1, 12, 'Đỗ Thị Mai', 3, 'Cảnh Đà Lạt đẹp nhưng đợt đi trúng ngày mưa nên chưa đi hết các điểm.', '2026-07-04 12:00:00'],
-    [4, 13, 'Phan Văn Tiến', 4, 'Đồ ăn Hội An rất hợp khẩu vị, buổi tối đi thuyền thả đèn hoa đăng rất lung linh.', '2026-10-25 17:50:00']
+    [1, 4, 'Lê Thị Cúc', 5, 'Săn mây ở đồi chè Cầu Đất sáng sớm cực kỳ đáng giá, không khí se lạnh dễ chịu lắm.', '2026-08-14 09:20:00'],
+    [1, 8, 'Đặng Thị Hoa', 5, 'Lịch trình hợp lý không bị gấp gáp, buổi tối đi chợ đêm Đà Lạt ăn bánh tráng nướng siêu ngon.', '2026-09-11 20:15:00'],
+    [1, 10, 'Nguyễn Mạnh Khôi', 4, 'Xe đưa đón đúng giờ, phòng view đồi thông rất chill, phù hợp đi cùng gia đình.', '2026-10-03 14:40:00'],
+
+    // Tour 2: Vịnh Hạ Long
+    [2, 6, 'Hoàng Thị Én', 5, 'Du thuyền vịnh Hạ Long 5 sao phục vụ chu đáo, phòng ngủ sang trọng.', '2026-06-15 19:10:00'],
+    [2, 2, 'Nguyễn Văn A', 5, 'Chèo kayak xuyên Hang Luồn rất thú vị, bữa tối hải sản trên boong tàu quá đỉnh!', '2026-07-19 11:30:00'],
+    [2, 5, 'Phạm Văn Dũng', 5, 'Leo lên đỉnh đảo Titop ngắm toàn cảnh vịnh đẹp choáng ngợp, nhân viên thân thiện.', '2026-08-22 15:05:00'],
+    [2, 9, 'Bùi Văn Hùng', 4, 'Hang Sửng Sốt rộng và đẹp, chỉ hơi đông khách vào cuối tuần nhưng nhìn chung rất hài lòng.', '2026-09-30 18:20:00'],
+    [2, 11, 'Trần Lan Linh', 5, 'Bình minh trên vịnh yên bình vô cùng, gia đình mình ai cũng khen tour này.', '2026-10-12 08:45:00'],
+
+    // Tour 3: Phú Quốc
+    [3, 4, 'Lê Thị Cúc', 5, 'Phú Quốc tuyệt đẹp, hoàng hôn Sunset Sanato xuất sắc, cáp treo đi rất êm.', '2026-04-12 11:20:00'],
+    [3, 3, 'Trần Thị B', 5, 'Bãi Sao cát trắng mịn, nước trong vắt, đi cáp treo Hòn Thơm ngắm biển từ trên cao mê luôn.', '2026-05-25 16:10:00'],
+    [3, 7, 'Vũ Văn Giang', 4, 'Grand World buổi tối sôi động, ăn hải sản chợ đêm Dương Đông tươi ngon giá hợp lý.', '2026-06-28 21:00:00'],
+    [3, 13, 'Phan Văn Tiến', 5, 'Resort gần biển, bể bơi đẹp, hướng dẫn viên chụp ảnh cho đoàn cực có tâm!', '2026-08-05 13:30:00'],
+    [3, 6, 'Hoàng Thị Én', 5, 'Chuyến nghỉ dưỡng 4N3Đ quá trọn vẹn, chắc chắn sẽ quay lại đảo ngọc lần nữa.', '2026-10-20 10:15:00'],
+
+    // Tour 4: Đà Nẵng - Hội An
+    [4, 5, 'Phạm Văn Dũng', 5, 'Bà Nà Hills và Cầu Vàng rất ấn tượng. Hướng dẫn viên thuyết minh rất hay!', '2026-05-02 08:45:00'],
+    [4, 13, 'Phan Văn Tiến', 4, 'Đồ ăn Hội An rất hợp khẩu vị, buổi tối đi thuyền thả đèn hoa đăng rất lung linh.', '2026-10-25 17:50:00'],
+    [4, 2, 'Nguyễn Văn A', 5, 'Biển Mỹ Khê sạch đẹp, tối thứ 7 còn được xem Cầu Rồng phun lửa cực đã.', '2026-06-11 21:30:00'],
+    [4, 8, 'Đặng Thị Hoa', 5, 'Lịch trình kết hợp Đà Nẵng - Hội An rất vừa vặn, mì Quảng và cao lầu ngon xuất sắc.', '2026-07-29 14:20:00'],
+    [4, 12, 'Đỗ Thị Mai', 5, 'Đi cùng bố mẹ lớn tuổi nhưng mọi người đều thấy thoải mái, xe mới và máy lạnh mát.', '2026-09-14 09:50:00'],
+
+    // Tour 6: Sa Pa
+    [6, 8, 'Đặng Thị Hoa', 5, 'Săn mây Fansipan thành công, view đỉnh núi hùng vĩ, thời tiết mát lạnh.', '2026-08-10 18:00:00'],
+    [6, 3, 'Trần Thị B', 5, 'Bản Cát Cát đẹp như cổ tích, thuê trang phục dân tộc chụp ảnh lên hình siêu xinh.', '2026-09-02 15:25:00'],
+    [6, 7, 'Vũ Văn Giang', 4, 'Đèo Ô Quy Hồ hùng vĩ, tối ăn lẩu cá hồi Sa Pa ấm bụng tuyệt vời.', '2026-09-19 20:40:00'],
+    [6, 10, 'Nguyễn Mạnh Khôi', 5, 'Khách sạn ngay trung tâm thị xã, đi bộ ra Nhà thờ Đá rất tiện, phục vụ 10 điểm.', '2026-10-08 11:10:00'],
+    [6, 4, 'Lê Thị Cúc', 5, 'Cáp treo lên nóc nhà Đông Dương nhanh và an toàn, hướng dẫn viên am hiểu văn hóa bản địa.', '2026-10-29 16:05:00'],
+
+    // Tour 7: Huế
+    [7, 5, 'Phạm Văn Dũng', 5, 'Đại Nội Huế cổ kính và uy nghiêm, nghe thuyết minh lịch sử rất cuốn hút.', '2026-05-18 10:30:00'],
+    [7, 11, 'Trần Lan Linh', 5, 'Tối đi thuyền rồng nghe ca Huế trên sông Hương rất sâu lắng và đáng nhớ.', '2026-06-22 21:15:00'],
+    [7, 2, 'Nguyễn Văn A', 4, 'Bún bò Huế, bánh bèo, chè hẻm ăn món nào cũng ngon mà giá lại siêu rẻ.', '2026-08-03 13:45:00'],
+    [7, 9, 'Bùi Văn Hùng', 5, 'Lăng Khải Định kiến trúc tinh xảo, chùa Thiên Mụ thanh tịnh, tour tổ chức rất chu đáo.', '2026-09-17 16:20:00'],
+    [7, 12, 'Đỗ Thị Mai', 5, 'Nhịp sống ở Huế nhẹ nhàng, đi tour này về thấy thư giãn hẳn, rất đáng trải nghiệm.', '2026-10-15 09:00:00'],
+
+    // Tour 8: Nha Trang
+    [8, 7, 'Vũ Văn Giang', 4, 'Nha Trang biển đẹp, VinWonders chơi cả ngày không chán, giá hợp lý.', '2026-07-22 14:00:00'],
+    [8, 6, 'Hoàng Thị Én', 5, 'Lặn ngắm san hô ở Hòn Mun nước trong xanh, thấy rất nhiều cá màu sắc đẹp.', '2026-08-08 17:10:00'],
+    [8, 3, 'Trần Thị B', 5, 'Tháp Bà Ponagar và Viện Hải dương học rất thú vị, trẻ con nhà mình thích mê.', '2026-08-29 11:50:00'],
+    [8, 13, 'Phan Văn Tiến', 5, 'Hải sản Nha Trang tươi rói, nem nướng Ninh Hòa ngon khó cưỡng, HDV siêu vui tính.', '2026-09-21 19:30:00'],
+    [8, 4, 'Lê Thị Cúc', 4, 'Cáp treo vượt biển sang Hòn Tre view đẹp, resort tiện nghi sạch sẽ.', '2026-10-11 15:40:00'],
+
+    // Tour 9: Quy Nhơn
+    [9, 10, 'Nguyễn Mạnh Khôi', 5, 'Eo Gió Quy Nhơn hùng vĩ, hải sản tươi ngon và giá rất mềm!', '2026-09-28 15:40:00'],
+    [9, 2, 'Nguyễn Văn A', 5, 'Biển Kỳ Co trong xanh đúng chuẩn Maldives Việt Nam, chụp góc nào cũng đẹp.', '2026-06-14 12:15:00'],
+    [9, 8, 'Đặng Thị Hoa', 5, 'Đi cano ra đảo êm ru, người dân Quy Nhơn hiền hòa mến khách lắm.', '2026-07-30 16:45:00'],
+    [9, 5, 'Phạm Văn Dũng', 4, 'Bánh xèo tôm nhảy và bún chả cá Quy Nhơn ngon tuyệt, lịch trình không bị mệt.', '2026-08-25 19:00:00'],
+    [9, 11, 'Trần Lan Linh', 5, 'Ghềnh Ráng Tiên Sa và bãi tắm Hoàng Hậu rất thơ mộng, rất đáng để đi 3N2Đ.', '2026-10-19 10:25:00'],
+
+    // Tour 10: Ninh Bình
+    [10, 9, 'Bùi Văn Hùng', 4, 'Tràng An chèo thuyền ngắm cảnh rất thanh bình, Hang Múa chụp ảnh siêu đẹp.', '2026-09-05 09:15:00'],
+    [10, 4, 'Lê Thị Cúc', 5, 'Chùa Bái Đính rộng lớn và trang nghiêm, leo 500 bậc Hang Múa hơi mệt nhưng view cực xứng đáng.', '2026-05-11 16:00:00'],
+    [10, 6, 'Hoàng Thị Én', 5, 'Đặc sản thịt dê cơm cháy Ninh Bình rất ngon, xe limousine từ Hà Nội đi chỉ hơn 1 tiếng.', '2026-07-17 13:20:00'],
+    [10, 12, 'Đỗ Thị Mai', 5, 'Cố đô Hoa Lư nhiều dấu ấn lịch sử, phù hợp đi đổi gió cuối tuần 2N1Đ.', '2026-08-27 18:10:00'],
+    [10, 3, 'Trần Thị B', 5, 'Cô chèo đò ở Tràng An thân thiện, kể chuyện rất duyên, cả nhà đều vui.', '2026-10-09 11:35:00'],
+
+    // Tour 11: Hà Giang
+    [11, 11, 'Trần Lan Linh', 5, 'Mã Pí Lèng và hẻm Tu Sản đẹp như tranh vẽ, tour tổ chức rất chuyên nghiệp.', '2026-10-18 20:30:00'],
+    [11, 2, 'Nguyễn Văn A', 5, 'Đi thuyền trên sông Nho Quế nước xanh ngọc bích đẹp ngỡ ngàng, tài xế chạy đèo cực kỳ vững tay.', '2026-09-12 17:20:00'],
+    [11, 5, 'Phạm Văn Dũng', 5, 'Check-in Cột cờ Lũng Cú cảm giác rất tự hào, phố cổ Đồng Văn buổi tối nhộn nhịp ấm cúng.', '2026-09-26 21:05:00'],
+    [11, 7, 'Vũ Văn Giang', 5, 'Mùa hoa tam giác mạch nở rộ khắp sườn đồi, thuê thêm xe máy chạy quanh Đồng Văn cực đã!', '2026-10-06 14:50:00'],
+    [11, 10, 'Nguyễn Mạnh Khôi', 4, 'Đường đèo hơi ngoằn ngoèo nhưng cảnh sắc Tây Bắc quá xứng đáng, thắng cố và lẩu gà đen rất ngon.', '2026-10-22 19:15:00'],
+    [11, 8, 'Đặng Thị Hoa', 5, 'Hướng dẫn viên bản địa siêu nhiệt tình, hỗ trợ đoàn từ A đến Z, 5 sao không bàn cãi!', '2026-10-30 09:40:00'],
+
+    // Tour 12: Cần Thơ - Miền Tây
+    [12, 13, 'Phan Văn Tiến', 5, 'Đi chợ nổi Cái Răng lúc bình minh ăn hủ tiếu trên ghe là trải nghiệm cực kỳ thú vị!', '2026-06-08 09:30:00'],
+    [12, 6, 'Hoàng Thị Én', 5, 'Vườn trái cây sum suê ăn tại chỗ tươi ngon, nghe đờn ca tài tử rất đậm chất miền Tây.', '2026-07-14 15:10:00'],
+    [12, 9, 'Bùi Văn Hùng', 4, 'Bến Ninh Kiều buổi tối mát mẻ, nhà cổ Bình Thủy đẹp và giữ nguyên nét xưa.', '2026-08-19 20:00:00'],
+    [12, 3, 'Trần Thị B', 5, 'Người miền Tây dễ thương hào sảng, đồ ăn ngon rẻ, tour 2N1Đ nhẹ nhàng rất hợp đi cuối tuần.', '2026-09-24 11:45:00'],
+    [12, 12, 'Đỗ Thị Mai', 5, 'Lần đầu đi Cồn Phụng chèo xuồng ba lá dưới rặng dừa nước, vui và mát rượi luôn.', '2026-10-16 16:30:00']
   ];
 
   for (const r of reviews) {

@@ -15,7 +15,7 @@ const fieldStyle = { padding: '8px 10px', border: '1px solid #cbd5e1', borderRad
  * Khối "Thuê xe tại điểm đến" hiển thị trên trang chi tiết tour.
  * Chỉ liệt kê xe nhận tại đúng điểm đến của tour; đơn thuê được gắn với tour này (tourId).
  */
-const TourRentalAddon = ({ tour }) => {
+const TourRentalAddon = ({ tour, selectedRental = null, onSelectRental = null }) => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -50,12 +50,30 @@ const TourRentalAddon = ({ tour }) => {
   const shown = vehicles.filter((v) => !activeGroup.types || activeGroup.types.includes(v.type));
 
   const handleRent = async (v) => {
-    if (!isAuthenticated) {
-      if (window.confirm('Bạn cần đăng nhập để thuê xe. Chuyển đến trang Đăng nhập ngay?')) navigate('/login');
-      return;
-    }
     if (!datesValid) {
       setMessage({ ok: false, text: 'Vui lòng chọn ngày nhận và ngày trả hợp lệ (tối đa 30 ngày, không ở quá khứ).' });
+      return;
+    }
+    if (onSelectRental) {
+      const qty = Number(quantities[v.id] || 1);
+      if (selectedRental?.vehicleId === v.id) {
+        onSelectRental(null);
+      } else {
+        onSelectRental({
+          vehicleId: v.id,
+          name: v.name,
+          quantity: qty,
+          startDate,
+          endDate,
+          days,
+          totalPrice: v.price_per_day * qty * days,
+        });
+      }
+      setMessage(null);
+      return;
+    }
+    if (!isAuthenticated) {
+      if (window.confirm('Bạn cần đăng nhập để thuê xe. Chuyển đến trang Đăng nhập ngay?')) navigate('/login');
       return;
     }
     setBusyId(v.id);
@@ -133,8 +151,9 @@ const TourRentalAddon = ({ tour }) => {
             const soldOut = datesValid && v.available <= 0;
             const maxQty = datesValid ? Math.max(1, Math.min(10, v.available)) : 10;
             const qty = Number(quantities[v.id] || 1);
+            const isSelected = selectedRental?.vehicleId === v.id;
             return (
-              <div key={v.id} style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', flexWrap: 'wrap', padding: '0.75rem', background: '#f8fafc', border: '1px solid #f1f5f9', borderRadius: '10px' }}>
+              <div key={v.id} style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', flexWrap: 'wrap', padding: '0.75rem', background: isSelected ? '#ecfdf5' : '#f8fafc', border: isSelected ? '2px solid #059669' : '1px solid #f1f5f9', borderRadius: '10px' }}>
                 {v.image_url ? (
                   <img src={v.image_url} alt={v.name} style={{ width: 72, height: 56, objectFit: 'cover', borderRadius: 8 }} />
                 ) : (
@@ -158,14 +177,30 @@ const TourRentalAddon = ({ tour }) => {
                 </div>
                 <select
                   value={quantities[v.id] || 1}
-                  onChange={(e) => setQuantities({ ...quantities, [v.id]: e.target.value })}
+                  onChange={(e) => {
+                    const nextQty = Number(e.target.value);
+                    setQuantities({ ...quantities, [v.id]: nextQty });
+                    if (onSelectRental && isSelected && datesValid) {
+                      onSelectRental({
+                        vehicleId: v.id,
+                        name: v.name,
+                        quantity: nextQty,
+                        startDate,
+                        endDate,
+                        days,
+                        totalPrice: v.price_per_day * nextQty * days,
+                      });
+                    }
+                  }}
                   disabled={soldOut}
                   style={{ ...fieldStyle, width: 78 }}
                   aria-label="Số lượng xe"
                 >
                   {Array.from({ length: maxQty }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} xe</option>)}
                 </select>
-                <Button onClick={() => handleRent(v)} disabled={soldOut} loading={busyId === v.id} icon={Bike}>Thuê kèm tour</Button>
+                <Button onClick={() => handleRent(v)} disabled={soldOut} loading={busyId === v.id} variant={isSelected ? 'outline' : 'primary'} icon={Bike}>
+                  {onSelectRental ? (isSelected ? '✓ Đã chọn' : 'Chọn kèm tour') : 'Thuê kèm tour'}
+                </Button>
               </div>
             );
           })}

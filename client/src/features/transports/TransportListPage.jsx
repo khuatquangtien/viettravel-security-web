@@ -75,16 +75,22 @@ const TransportListPage = () => {
     setBookingTransport(transport);
   };
 
+  const heroBgImage =
+    transports.find((t) => t.image_url)?.image_url ||
+    'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=1200&auto=format&fit=crop';
+
   return (
     <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
       {/* 1. Header Hero */}
       <div style={{
-        background: 'linear-gradient(135deg, #1e40af 0%, #0369a1 100%)',
+        backgroundImage: `linear-gradient(90deg, rgba(15, 23, 42, 0.8) 0%, rgba(15, 23, 42, 0.52) 55%, rgba(15, 23, 42, 0.22) 100%), url("${heroBgImage}")`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
         borderRadius: '20px',
         padding: '2.5rem 2rem',
         color: '#ffffff',
         marginBottom: '2rem',
-        boxShadow: '0 10px 25px -5px rgba(30, 64, 175, 0.25)',
+        boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.25)',
         position: 'relative',
         overflow: 'hidden'
       }}>

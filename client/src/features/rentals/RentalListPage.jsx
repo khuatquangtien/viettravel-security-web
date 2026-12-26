@@ -114,12 +114,19 @@ const RentalListPage = () => {
     </button>
   );
 
+  const heroBgImage =
+    vehicles.find((v) => v.image_url)?.image_url ||
+    'https://images.unsplash.com/photo-1485965120184-e220f721d03e?w=1200&auto=format&fit=crop';
+
   return (
     <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
       <div style={{
-        background: 'linear-gradient(135deg, #047857 0%, #0d9488 100%)', borderRadius: '20px',
+        backgroundImage: `linear-gradient(90deg, rgba(15, 23, 42, 0.8) 0%, rgba(15, 23, 42, 0.52) 55%, rgba(15, 23, 42, 0.22) 100%), url("${heroBgImage}")`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        borderRadius: '20px',
         padding: '2.5rem 2rem', color: '#ffffff', marginBottom: '2rem',
-        boxShadow: '0 10px 25px -5px rgba(4, 120, 87, 0.25)',
+        boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.25)',
       }}>
         <span style={{ background: 'rgba(255,255,255,0.2)', padding: '4px 12px', borderRadius: '20px', fontSize: '0.82rem', fontWeight: 600 }}>
           🚲 Dịch vụ đi kèm chuyến du lịch

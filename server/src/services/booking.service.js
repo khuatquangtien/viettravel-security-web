@@ -1,6 +1,8 @@
 const bookingRepository = require('../repositories/booking.repository');
 const tourRepository = require('../repositories/tour.repository');
 const userRepository = require('../repositories/user.repository');
+const transportRepository = require('../repositories/transport.repository');
+const rentalService = require('./rental.service');
 const ApiError = require('../utils/ApiError');
 const envConfig = require('../config/env.config');
 const { encrypt, decrypt, maskCard } = require('../utils/crypto.util');
@@ -53,7 +55,7 @@ class BookingService {
     };
   }
 
-  async createBooking({ userId, tourId, paymentMethod = 'CARD', creditCard, notes, isSecureMode }) {
+  async createBooking({ userId, tourId, paymentMethod = 'CARD', creditCard, notes, transportId, rental, isSecureMode }) {
     if (!tourId) {
       throw ApiError.badRequest('Vui lòng cung cấp mã tour du lịch.');
     }
@@ -64,6 +66,80 @@ class BookingService {
     }
 
     const method = String(paymentMethod || 'CARD').toUpperCase() === 'QR' ? 'QR' : 'CARD';
+    if (method !== 'QR' && !creditCard) {
+      throw ApiError.badRequest('Vui lòng cung cấp số thẻ thanh toán.');
+    }
+
+    // 1. Validate optional transport addon
+    let transport = null;
+    if (transportId) {
+      transport = await transportRepository.findById(Number(transportId));
+      if (!transport) {
+        throw ApiError.notFound('Không tìm thấy chuyến di chuyển đã chọn.');
+      }
+      if (transport.available_seats <= 0) {
+        throw ApiError.badRequest('Rất tiếc, chuyến di chuyển đã chọn đã hết ghế trống.');
+      }
+    }
+
+    // 2. Prepare credit card storage (if CARD)
+    let storedCard = 'VIETQR-SEPAY';
+    if (method !== 'QR') {
+      storedCard = creditCard;
+      if (isSecureMode) {
+        storedCard = 'ENC:' + encrypt(creditCard);
+        logger.info(`Credit card encrypted with AES-256 for user #${userId}`);
+      } else {
+        logger.security('Insecure Cryptographic Storage', `Plaintext card stored in DB: ${creditCard}`);
+      }
+    }
+
+    // 3. Create optional rental booking (validates dates & stock atomically)
+    let rentalBooking = null;
+    if (rental && rental.vehicleId) {
+      rentalBooking = await rentalService.createBooking(
+        { id: userId },
+        {
+          vehicleId: rental.vehicleId,
+          quantity: rental.quantity || 1,
+          startDate: rental.startDate,
+          endDate: rental.endDate,
+          tourId: tour.id,
+          notes: notes ? `Thuê kèm tour: ${notes}` : 'Thuê kèm tour',
+        }
+      );
+    }
+
+    // 4. Create optional transport booking
+    let transportBookingId = null;
+    if (transport) {
+      const user = await userRepository.findById(userId);
+      transportBookingId = await transportRepository.createBooking({
+        userId,
+        transportId: transport.id,
+        passengerName: user?.full_name || 'Khách Hàng',
+        passengerIdCard: user?.passport_number || '',
+        seatNumber: '12A',
+        totalPrice: Number(transport.price || 0),
+        creditCard: storedCard,
+        notes: notes ? `Đặt kèm tour #${tour.id}: ${notes}` : `Đặt kèm tour #${tour.id}`,
+      });
+    }
+
+    // 5. Compute combined total price
+    const tourBasePrice = Number(tour.price || 0);
+    const transportPrice = transport ? Number(transport.price || 0) : 0;
+    const rentalPrice = rentalBooking ? Number(rentalBooking.total_amount || 0) : 0;
+    const totalPrice = tourBasePrice + transportPrice + rentalPrice;
+
+    const addonNotes = [];
+    if (transport) {
+      addonNotes.push(`Kèm vé: ${transport.operator} (${transport.code}) +${transportPrice.toLocaleString('vi-VN')}đ`);
+    }
+    if (rentalBooking) {
+      addonNotes.push(`Kèm thuê xe #${rentalBooking.id} +${rentalPrice.toLocaleString('vi-VN')}đ`);
+    }
+    const combinedNotes = [notes, ...addonNotes].filter(Boolean).join(' | ');
 
     if (method === 'QR') {
       const bookingId = await bookingRepository.create({
@@ -71,41 +147,30 @@ class BookingService {
         tourId: tour.id,
         status: 'PENDING',
         creditCard: 'VIETQR-SEPAY',
-        notes,
+        notes: combinedNotes,
         paymentMethod: 'QR',
+        totalPrice,
       });
 
       const paymentCode = `VT${bookingId}`;
       await bookingRepository.updatePaymentCode(bookingId, paymentCode);
 
-      logger.info(`Created QR booking #${bookingId} (code: ${paymentCode}) for user #${userId}`);
+      logger.info(`Created QR booking #${bookingId} (code: ${paymentCode}, total: ${totalPrice}) for user #${userId}`);
 
       return {
         bookingId,
         status: 'PENDING',
+        totalPrice,
+        transportBookingId,
+        rentalBookingId: rentalBooking?.id || null,
         payment: this.buildQrPaymentPayload({
           bookingId,
           tourTitle: tour.title,
-          tourPrice: tour.price,
+          tourPrice: totalPrice,
           paymentCode,
           status: 'PENDING',
         }),
       };
-    }
-
-    // Legacy / OWASP #7 Credit Card booking flow
-    if (!creditCard) {
-      throw ApiError.badRequest('Vui lòng cung cấp số thẻ thanh toán.');
-    }
-
-    let storedCard = creditCard;
-    if (isSecureMode) {
-      // SECURE (OWASP #7): Encrypt with AES-256
-      storedCard = 'ENC:' + encrypt(creditCard);
-      logger.info(`Credit card encrypted with AES-256 for user #${userId}`);
-    } else {
-      // VULNERABLE: Plaintext
-      logger.security('Insecure Cryptographic Storage', `Plaintext card stored in DB: ${creditCard}`);
     }
 
     const bookingId = await bookingRepository.create({
@@ -113,8 +178,9 @@ class BookingService {
       tourId: tour.id,
       status: 'CONFIRMED',
       creditCard: storedCard,
-      notes,
+      notes: combinedNotes,
       paymentMethod: 'CARD',
+      totalPrice,
     });
 
     this.notifyBookingConfirmed({
@@ -122,12 +188,18 @@ class BookingService {
       bookingId,
       tourTitle: tour.title,
       destination: tour.destination,
-      price: tour.price,
+      price: totalPrice,
       paymentMethod: 'CARD',
       status: 'CONFIRMED',
     });
 
-    return { bookingId, status: 'CONFIRMED' };
+    return {
+      bookingId,
+      status: 'CONFIRMED',
+      totalPrice,
+      transportBookingId,
+      rentalBookingId: rentalBooking?.id || null,
+    };
   }
 
   async getPaymentInfo({ bookingId, currentUser, isSecureMode }) {

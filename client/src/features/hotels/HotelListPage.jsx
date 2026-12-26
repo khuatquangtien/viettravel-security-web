@@ -85,17 +85,23 @@ const HotelListPage = () => {
     setBookingHotel(hotel);
   };
 
+  const heroBgImage =
+    hotels.find((h) => h.image_url)?.image_url ||
+    'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1200&auto=format&fit=crop';
+
   return (
     <div className="container" style={{ paddingTop: '2rem', paddingBottom: '4rem' }}>
       {/* Hero Banner */}
       <div
         style={{
-          background: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #0284c7 100%)',
+          backgroundImage: `linear-gradient(90deg, rgba(15, 23, 42, 0.8) 0%, rgba(15, 23, 42, 0.52) 55%, rgba(15, 23, 42, 0.22) 100%), url("${heroBgImage}")`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
           borderRadius: 20,
           padding: '2.5rem 2rem',
           color: '#ffffff',
           marginBottom: '2rem',
-          boxShadow: '0 10px 25px -5px rgba(29, 78, 216, 0.25)',
+          boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.25)',
         }}
       >
         <div style={{ maxWidth: 760 }}>

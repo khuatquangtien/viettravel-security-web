@@ -14,8 +14,8 @@ const TYPE_META = {
   COACH: { label: 'Xe khách', icon: Bus, color: '#f59e0b' },
 };
 
-/** Khối "Di chuyển đến <điểm đến>" trên trang chi tiết tour: các chuyến gắn với tour này (transports.tour_id). */
-const TourTransportAddon = ({ tour }) => {
+/** Khối "Di chuyển đến <điểm đến>" trên trang chi tiết tour: chọn vé cộng gộp vào tổng tiền tour. */
+const TourTransportAddon = ({ tour, selectedTransport = null, onSelectTransport = null }) => {
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [transports, setTransports] = useState([]);
@@ -36,6 +36,10 @@ const TourTransportAddon = ({ tour }) => {
   useEffect(() => { load(); }, [load]);
 
   const handleBook = (t) => {
+    if (onSelectTransport) {
+      onSelectTransport(selectedTransport?.id === t.id ? null : t);
+      return;
+    }
     if (!isAuthenticated) {
       if (window.confirm('Bạn cần đăng nhập để đặt vé. Chuyển đến trang Đăng nhập ngay?')) navigate('/login');
       return;
@@ -44,6 +48,7 @@ const TourTransportAddon = ({ tour }) => {
   };
 
   return (
+    <>
     <Card padding="1.5rem" style={{ marginBottom: '2rem' }}>
       <h3 style={{ fontSize: '1.2rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem' }}>
         <Ticket size={20} /> Di chuyển đến {tour.destination}
@@ -62,8 +67,9 @@ const TourTransportAddon = ({ tour }) => {
             const meta = TYPE_META[t.type] || TYPE_META.COACH;
             const Icon = meta.icon;
             const soldOut = t.available_seats <= 0;
+            const isSelected = selectedTransport?.id === t.id;
             return (
-              <div key={t.id} style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', flexWrap: 'wrap', padding: '0.75rem', background: '#f8fafc', border: '1px solid #f1f5f9', borderRadius: '10px' }}>
+              <div key={t.id} style={{ display: 'flex', gap: '0.9rem', alignItems: 'center', flexWrap: 'wrap', padding: '0.75rem', background: isSelected ? '#eff6ff' : '#f8fafc', border: isSelected ? '2px solid #2563eb' : '1px solid #f1f5f9', borderRadius: '10px' }}>
                 <div style={{ width: 40, height: 40, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#ffffff', border: `1px solid ${meta.color}33` }}>
                   <Icon size={20} color={meta.color} />
                 </div>
@@ -80,21 +86,24 @@ const TourTransportAddon = ({ tour }) => {
                   </div>
                 </div>
                 <strong style={{ color: '#e11d48' }}>{formatCurrency(t.price)}</strong>
-                <Button onClick={() => handleBook(t)} disabled={soldOut} icon={Ticket}>Đặt vé</Button>
+                <Button onClick={() => handleBook(t)} disabled={soldOut} variant={isSelected ? 'outline' : 'primary'} icon={Ticket}>
+                  {onSelectTransport ? (isSelected ? '✓ Đã chọn' : 'Chọn kèm tour') : 'Đặt vé'}
+                </Button>
               </div>
             );
           })}
         </div>
       )}
 
-      {booking && (
-        <TransportBookingModal
-          transport={booking}
-          onClose={() => setBooking(null)}
-          onSuccess={load}
-        />
-      )}
     </Card>
+    {booking && (
+      <TransportBookingModal
+        transport={booking}
+        onClose={() => setBooking(null)}
+        onSuccess={load}
+      />
+    )}
+    </>
   );
 };
 

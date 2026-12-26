@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../../context/AuthContext';
 import { transportService } from './transportService';
 import { formatCurrency } from '../../utils/formatters';
@@ -64,7 +65,7 @@ const TransportBookingModal = ({ transport, onClose, onSuccess }) => {
     }
   };
 
-  return (
+  return createPortal(
     <div style={{
       position: 'fixed',
       top: 0,
@@ -260,7 +261,8 @@ const TransportBookingModal = ({ transport, onClose, onSuccess }) => {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

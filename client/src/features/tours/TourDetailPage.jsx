@@ -30,6 +30,8 @@ const TourDetailPage = () => {
   const [bookingSuccess, setBookingSuccess] = useState('');
   const [bookingLoading, setBookingLoading] = useState(false);
   const [qrPayment, setQrPayment] = useState(null);
+  const [selectedTransport, setSelectedTransport] = useState(null);
+  const [selectedRental, setSelectedRental] = useState(null);
 
   // Review Form State
   const [authorName, setAuthorName] = useState(user?.full_name || 'Khách Hàng');
@@ -72,6 +74,15 @@ const TourDetailPage = () => {
         payment_method: paymentMethod,
         credit_card: paymentMethod === 'CARD' ? cardNumber : undefined,
         notes,
+        transport_id: selectedTransport?.id || undefined,
+        rental: selectedRental
+          ? {
+              vehicleId: selectedRental.vehicleId,
+              quantity: selectedRental.quantity,
+              startDate: selectedRental.startDate,
+              endDate: selectedRental.endDate,
+            }
+          : undefined,
       });
       if (res.success && res.data) {
         if (paymentMethod === 'QR' && res.data.payment) {
@@ -235,10 +246,18 @@ const TourDetailPage = () => {
             </Card>
           )}
           {/* Vé di chuyển đến điểm đến của tour */}
-          <TourTransportAddon tour={tour} />
+          <TourTransportAddon
+            tour={tour}
+            selectedTransport={selectedTransport}
+            onSelectTransport={setSelectedTransport}
+          />
 
           {/* Thuê xe tại điểm đến của tour */}
-          <TourRentalAddon tour={tour} />
+          <TourRentalAddon
+            tour={tour}
+            selectedRental={selectedRental}
+            onSelectRental={setSelectedRental}
+          />
 
           {/* Customer reviews */}
           <Card padding="1.5rem">
@@ -316,9 +335,47 @@ const TourDetailPage = () => {
         <div>
           <Card padding="1.5rem" style={{ position: 'sticky', top: '5.5rem' }}>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.4rem', color: '#0f172a' }}>Đặt Tour Ngay</h3>
-            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#e11d48', marginBottom: '1.2rem' }}>
-              {formatCurrency(tour.price)} <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 400 }}>/ khách</span>
+            <div style={{ fontSize: '1.5rem', fontWeight: 800, color: '#e11d48', marginBottom: (selectedTransport || selectedRental) ? '0.75rem' : '1.2rem' }}>
+              {formatCurrency(
+                Number(tour.price || 0) +
+                (selectedTransport ? Number(selectedTransport.price || 0) : 0) +
+                (selectedRental ? Number(selectedRental.totalPrice || 0) : 0)
+              )}{' '}
+              <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 400 }}>
+                {(selectedTransport || selectedRental) ? 'tổng cộng' : '/ khách'}
+              </span>
             </div>
+
+            {(selectedTransport || selectedRental) && (
+              <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: '0.75rem', marginBottom: '1rem', fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: '#334155' }}>
+                  <span>Giá tour gốc</span>
+                  <strong>{formatCurrency(tour.price)}</strong>
+                </div>
+                {selectedTransport && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#1d4ed8', gap: '0.5rem' }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      + Vé {selectedTransport.operator} ({selectedTransport.code})
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      <strong>{formatCurrency(selectedTransport.price)}</strong>
+                      <button type="button" onClick={() => setSelectedTransport(null)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '0.75rem', padding: 0 }}>✕</button>
+                    </span>
+                  </div>
+                )}
+                {selectedRental && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: '#047857', gap: '0.5rem' }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      + {selectedRental.name} ({selectedRental.quantity} xe × {selectedRental.days} ngày)
+                    </span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                      <strong>{formatCurrency(selectedRental.totalPrice)}</strong>
+                      <button type="button" onClick={() => setSelectedRental(null)} style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '0.75rem', padding: 0 }}>✕</button>
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {bookingSuccess && (
               <div style={{ background: '#ecfdf5', color: '#065f46', padding: '0.8rem', borderRadius: 8, marginBottom: '1rem', fontSize: '0.85rem', fontWeight: 600 }}>

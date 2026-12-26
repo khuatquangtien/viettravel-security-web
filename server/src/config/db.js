@@ -20,6 +20,7 @@ const db = new sqlite3.Database(dbPath, (err) => {
       "ALTER TABLE bookings ADD COLUMN payment_code TEXT",
       "ALTER TABLE bookings ADD COLUMN paid_amount INTEGER DEFAULT 0",
       "ALTER TABLE bookings ADD COLUMN sepay_transaction_id TEXT",
+      "ALTER TABLE bookings ADD COLUMN total_price INTEGER",
     ];
     extraCols.forEach((sql) => {
       db.run(sql, () => {}); // Ignore error if column already exists or table not seeded yet
